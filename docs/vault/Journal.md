@@ -1,7 +1,7 @@
 ---
 type: pilotage
 tags: [journal]
-maj: 2026-11-14
+maj: 2026-12-18
 ---
 # Journal
 
@@ -18,3 +18,34 @@ Une ligne datée par événement marquant. Retour à [[Projet]].
 - **14/11/2026** — Constaté : M4 est fusionné dans `main` (PR #7, 13/11) ; `main` = M0 + M1 + M2 + M3 + M4 + M14. Sofiene lance [[M5 Micro-Windows]] et fixe l'ordre M5 → M7 → M6 → M8 → M9 → M10 → M11 → M12 → M13 ([[Décisions]]).
 - **14/11/2026** — Étude de M5 (pages Microsoft, Riot, Epic, BattlEye) : « Windows 11 IoT Enterprise LTSC 25H2 » n'existe pas (dernière LTSC : 2024 = 24H2) et Vanguard On-Demand exige 25H2 ; Sofiene choisit **Windows 11 Pro 25H2 ou plus** (carte de décision). [[M5 Micro-Windows]] codé sur la branche `claude/project-thread-pq1zgv` : `windows/compile_micro_engine.ps1` (ablation DISM hors ligne de l'ISO du joueur, BYOL, plan `windows/micro_engine_plan.json` qui ne touche jamais la sécurité, média d'installation, mesure de la taille par application réelle de l'image), `windows/autounattend.xml`, scripts `C:\Rago` (premier démarrage, tâche de démarrage SYSTEM, profils `compat_max` / `perf` par l'hyperviseur avec état réel renvoyé à Linux, rapport de mesure, shell provisoire), hook Linux `windows-security` + partition FAT32 RAGO-COMM montée à la demande. Tests : hook 21/21, VM qemu 57/57 sur Ubuntu 24.04 et 25.10 (vraie FAT32, vrai `rago-profiled`, service durci sans `ReadWritePaths=`), plan 12/12, autounattend 10/10, scripts PowerShell 19/19 en lecture statique. **Jamais exécuté côté Windows (conteneur Linux) ni testé sur matériel** ; taille non mesurée. Une seule PR vers `main` (PR #8), à relire avant M7.
 - **14/11/2026** — Avant la fusion de [[M5 Micro-Windows]], Sofiene tranche deux questions ([[Décisions]]) : **pas de mise à jour en ligne** dans le micro-Windows (`wuauserv` + `NoAutoUpdate`), `UsoSvc` et le réparateur `WaaSMedicSvc` gardés, correctifs à la construction par `-UpdatePath` (exigence sur [[M13 Build ISO]] et [[M4 Updates A-B]] : cumulatifs courants à chaque reconstruction de l'image) ; **hibernation de Windows coupée par défaut** (le micro-Windows est sans état ; la reprise de Windows depuis l'hibernation devient une étude de [[M8 Optimisation switch]]). Code : `-Hibernation off` par défaut, hibernation coupée au premier démarrage sans réglage lisible, garde de `wuauserv` / `NoAutoUpdate` à chaque démarrage (`windows-update-guard.json`, champ `windows_update` du rapport), avertissement de la construction sans `-UpdatePath`. Une vérification indépendante (relecteurs séparés) a fait corriger : `wuauserv` recoupé par le gestionnaire de services (une écriture du registre ne comptait qu'au démarrage suivant), arrêt borné à 30 s, mise à jour cumulative de Windows passée à DISM en fichier (les « checkpoint » prises par DISM, jamais le dossier entier), celle de .NET appliquée après .NET 3.5 (ordre de Microsoft), exemples du README avec `-UpdatePath`, formulations du vault. Tests : plan 13/13, charge utile 23/23, autounattend 10/10, hook 21/21 ; toujours rien d'exécuté côté Windows. Nouvelle question : où, quand et par qui reconstruire l'image avec les cumulatifs ([[Questions ouvertes]]). PR #8 mise à jour.
+- **14/11/2026** — Constaté le 18/12 sur GitHub :
+  - [[M5 Micro-Windows]] a été fusionné dans `main` le 14/11 (PR #8) ;
+  - la PR #9 de [[M7 Bibliothèque partagée]] (branche `claude/m7-bibliotheque-partagee`) a été ouverte le même jour. Elle n'est pas fusionnée et attend « fusionne ».
+- **26/11/2026** — PR #10 fusionnée : hook Rago Hub pour les fils cloud.
+  - Fichiers : `.claude/hooks/hub.py`, `.claude/hooks/rago-hub-report.py`, `.claude/settings.json`.
+  - Sans effet hors de Rago Hub.
+- **12/12/2026** — Début du test de [[M0 Noyau scx_rago]] sur la VictusHP : Arch sur un SSD KIOXIA externe en USB, `nvme0n1` (Windows) jamais touché ; détail dans [[Prérequis matériel]].
+  - Outils installés : base-devel, rt-tests, mokutil, sbsigntools, puis la chaîne Clang / LLVM 23, Rust, pahole et rsync. Un `pacman -Syu --needed …` a été lancé à 17:35 ; depuis, la règle est `pacman -S --needed` uniquement.
+  - Référence cyclictest prise sur le noyau d'Arch 7.3.8 : `/root/m0-baseline.txt` (2 × 60 s ; rt max 3111 / moyenne 3 µs, other 3194 / 3).
+  - Sources épinglées : 6.18.13 et commits CachyOS (`sources.lock`, non commité).
+  - **Builds** :
+    - build 1 en échec : options obligatoires, dont `HIBERNATION`, absentes après `localmodconfig` ;
+    - build 2 en échec : `ld.lld: Unexpected run-time relocations`, corrigé par le patch local « x86/boot/compressed: Disable jump tables », non commité ;
+    - build 3 : le noyau se construit, mais le paquet échoue faute de `rsync` ;
+    - build 4 : paquet `linux-rago 6.18.13_rago-2` ;
+    - build 5 : scx_rago.
+  - `install` (noyau et systemd-boot signés MOK), `scx-install`, shim AUR `shim-signed-bin 16.1+fedora+7-1` (20:41), puis `bootloader` : chaîne shim → systemd-boot dans `\EFI\rago\` et entrée UEFI Boot0005 « Rago OS » (20:42).
+- **16/12/2026** — Suite du test de M0 :
+  - **00:00** : `m0_hardware_test.sh` répond FAIL (4) : Secure Boot inactif, clé MOK pas encore inscrite, cyclictest rt et other « pas meilleurs » que la référence. Le critère est trop bruité.
+  - **02:12** : `dosfstools` installé ; ESP contrôlée.
+  - **02:21** : série de mesure fiable n° 0.
+  - **08:35** : capot fermé, veille, arrêt sale.
+  - Clé MOK inscrite (vérifié par `mokutil` à 14:18 et 16:20).
+  - **Démarrage de 11:26** : écran de connexion gris (kwin « Modeset failed », amdgpu « Pageflip timed out »).
+  - **Essai Secure Boot de Sofiene** (heure non notée ; probablement entre 13:20, fin du démarrage de 11:26, et 13:38, début du suivant) : le firmware HP refuse le shim (« authentication failed ») ; Secure Boot désactivé.
+  - Mesures 1 (12:19, 67 °C), 2 (14:18, 100 °C) et 3 (16:20, 100 °C) : moyenne 5,1 µs à 67 °C et 4,2 µs à 100 °C ; hwlatdetect à 0 ; other = rt.
+  - Cibles de veille masquées pour la durée des tests.
+- **18/12/2026** — Mesure 3 récupérée ; elle reproduit la mesure 2 à moins de 0,05 µs près sur la moyenne.
+  - Constaté : `systemd-logind` boucle sur la mise en veille refusée (capot fermé, cibles masquées).
+  - Sofiene demande : « analyse exactement ce qui est fait ou pas mets à jours le vault correctement donc tout se qu'on a fait et ou on en est pour que je puisse reprendre le projet sur claude desktop ».
+  - Vault mis à jour sur la branche `claude/vault-etat-18-12`, avec la nouvelle note [[Reprendre le projet]].

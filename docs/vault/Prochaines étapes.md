@@ -1,22 +1,43 @@
 ---
 type: pilotage
 tags: [pilotage]
-maj: 2026-11-14
+maj: 2026-12-18
 ---
 # Prochaines étapes
 
-Retour à [[Projet]]. Voir [[État actuel]].
+Retour à [[Projet]]. Voir [[État actuel]] et [[Reprendre le projet]].
 
-Ordre de build (un module à la fois, testé avant le suivant) :
-1. **[[M0 Noyau scx_rago]]** — noyau custom signé + ordonnanceur. Le fondement. **Code écrit (13/11), en attente du test sur matériel.**
-2. [[M1 Tuning hôte]] — **code écrit (13/11), testé en VM, en attente du test sur matériel** — puis [[M14 Profils par jeu]] (tôt, car M2/M5 l'utilisent) — **code écrit (13/11), testé en conteneur, sur le vrai noyau du conteneur et en VM ; hook M5 fourni le 14/11, hook M9 en attente ; en attente du test sur matériel.**
+## Dans l'ordre (18/12/2026)
+1. **Secure Boot, option A, puis relancer M0** ([[Sécurité et boot]], [[Décisions]]).
+   - **Étape B (diagnostic, rien d'installé)** :
+     - `makepkg` du shim plus récent d'AUR `shim-signed-bin`, sans l'installer ;
+     - trouver l'autorité Microsoft qui l'a signé (UEFI CA 2011 ou 2023) ;
+     - lire la db du firmware HP en lecture seule, et comparer.
+   - **Ensuite, avec l'accord de Sofiene** : installer le shim, réactiver Secure Boot dans le BIOS (F10), vérifier le démarrage « Rago OS » (Boot0005), puis relancer `kernel/tests/m0_hardware_test.sh` et la mesure fiable.
+2. **Mesurer Arch sans scx_rago**, avec le même protocole et le même état thermique que les mesures du 16/12 (entrée systemd-boot d'Arch, noyau 7.3.8).
+   - `runner.sh` s'arrête si scx_rago n'est pas actif : il faut une variante.
+   - À décider : mesurer aussi le noyau Rago avec scx_rago arrêté ([[Questions ouvertes]]).
+3. **Diagnostiquer l'écran gris** à la connexion (kwin « Modeset failed », amdgpu « Pageflip timed out »).
+4. **Tester sur la Victus [[M1 Tuning hôte]], puis [[M14 Profils par jeu]], puis [[M2 Couche Proton]]**, avec le 1 % low sous MangoHud. Commandes dans [[État actuel]].
+5. **PR des correctifs** (avec l'accord de Sofiene) :
+   - `kernel/build_rago_kernel.sh` : `log` sur `>&2`, boucle du manifeste sous `set -e`, dépendance `rsync`, `install` qui signe déjà, `lock` qui touche les commentaires ;
+   - `kernel/tests/m0_hardware_test.sh` : critère cyclictest ;
+   - `dosfstools` en dépendance, option tracefs pour hwlatdetect ;
+   - `kernel/patches/sources.lock` (6.18.13) et `kernel/patches/local/0001-x86-boot-compressed-disable-jump-tables.patch` ;
+   - verser `runner.sh` / `analyse.py` dans `kernel/tests/`.
+6. **« fusionne » sur la PR #9** ([[M7 Bibliothèque partagée]]), puis [[M6 Fast OS Switch]] avec Sofiene (module dur).
+   - La PR #9 touche les mêmes notes du vault que la mise à jour du 18/12 : il faudra la remettre à jour avant de fusionner.
 
-Décision du 13/11 : tant qu'il n'y a pas de machine de test, on avance sur les modules testables sans matériel dédié, un à la fois ; chacun reste « jamais testé sur matériel » jusqu'au test de Sofiene.
-3. [[M2 Couche Proton]] — **code écrit (13/11), testé en conteneur et en chroot Ubuntu 25.10 avec les vrais paquets ; Proton-GE / Heroic à épingler ; affichage, VRR, HDR, FPS en attente du test sur matériel** — · [[M3 Chiffrement LUKS]] — **code écrit (13/11), testé sur disques virtuels seulement (loop devices, VM UEFI avec TPM émulé) ; vrai TPM, clavier au démarrage, mkinitcpio réel et FPS en attente du test sur matériel** — · [[M4 Updates A-B]] — **code écrit (13/11), testé sans matériel (fausses racines, loop devices avec TPM émulé, VM UEFI avec Secure Boot actif et TPM émulé) ; fusionné dans `main` (PR #7, 13/11) ; vrai TPM / firmware, shim, noyau Rago dans l'UKI et mkinitcpio en attente du test sur matériel**.
+## Ordre de build restant
+**M6 → M8 → M9 → M10 → M11 → M12 → M13** (ordre retenu le 14/11 : « M7 passe AVANT M6 : le switch doit être bâti contre une bibliothèque partagée déjà figée »).
+- [[M6 Fast OS Switch]] · [[M8 Optimisation switch]] · [[M9 GPU]] · [[M10 Télémétrie]] · [[M11 Rago UI]] · [[M12 Installateur]] · [[M13 Build ISO]].
 
-Ordre retenu le 14/11 (Sofiene) : **M5 → M7 → M6 → M8 → M9 → M10 → M11 → M12 → M13** — « M7 passe AVANT M6 : le switch doit être bâti contre une bibliothèque partagée déjà figée ».
-4. [[M5 Micro-Windows]] — **code écrit (14/11) ; côté Linux testé (conteneur, VM sur deux noyaux) ; côté Windows jamais exécuté (scripts Windows, conteneur Linux) ; ablation réelle + boot + jeu réel + taille finale en attente de l'ISO (Windows 11 Pro 25H2+) et de la machine ; PR #8 vers `main` à relire par Sofiene avant M7.**
-5. [[M7 Bibliothèque partagée]] (prochain module, après la relecture de la PR #8 de M5) · [[M6 Fast OS Switch]] · [[M8 Optimisation switch]].
-6. [[M9 GPU]] · [[M10 Télémétrie]] · [[M11 Rago UI]] · [[M12 Installateur]] · [[M13 Build ISO]].
+## Déjà fait
+- **Dans `main`, testés sans matériel** (conteneur, VM, chroot) : [[M1 Tuning hôte]], [[M14 Profils par jeu]], [[M2 Couche Proton]], [[M3 Chiffrement LUKS]], [[M4 Updates A-B]], [[M5 Micro-Windows]]. Aucun n'est encore testé sur matériel.
+- **[[M0 Noyau scx_rago]]** : dans `main` et testé sur matériel (VictusHP), sauf Secure Boot.
+- [[M7 Bibliothèque partagée]] : codé, PR #9 ouverte.
+
+## Le nettoyage reste à faire à la fin des tests
+Liste dans [[État actuel]] : démasquer la veille, supprimer les fichiers temporaires, arrêter `caffeinate` ; Sofiene coupe sshd et change le mot de passe.
 
 Les modules durs (R&D réelle, prévoir du débogage matériel) : [[M0 Noyau scx_rago]], [[M5 Micro-Windows]], [[M6 Fast OS Switch]].

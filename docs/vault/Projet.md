@@ -1,10 +1,11 @@
 ---
 type: index
 tags: [index]
-maj: 2026-11-14
+maj: 2026-12-18
 ---
 # Rago OS : le projet
 
+> **Reprendre le projet (par exemple dans Claude Desktop) : commence par [[Reprendre le projet]], une page.**
 > **Nouveau Claude ? Lis cette note, puis [[État actuel]], puis [[Règles de travail]], puis [[Mettre à jour le vault]].**
 > **Règle n°1 : ce vault est le cerveau du projet. Il doit correspondre en tout point à l'état réel. Avant de finir une tâche, suis [[Mettre à jour le vault]].**
 
@@ -25,7 +26,7 @@ Repo code : `kaliso-dev/rago-os-`. Plan détaillé : `docs/plan/` (bible + étud
 Vue d'ensemble technique : [[Architecture]].
 
 ## Carte du vault
-- **Pilotage** : [[État actuel]] · [[Prochaines étapes]] · [[Questions ouvertes]] · [[Journal]] · [[Décisions]]
+- **Pilotage** : [[Reprendre le projet]] · [[État actuel]] · [[Prochaines étapes]] · [[Questions ouvertes]] · [[Journal]] · [[Décisions]]
 - **Règles** : [[Règles de travail]] · [[Mettre à jour le vault]]
 - **Architecture** : [[Architecture]] · [[Noyau et ordonnanceur]] · [[Fast OS Switch]] · [[Micro-Windows]] · [[Couche Proton]] · [[Sécurité et boot]] · [[Prérequis matériel]] · [[Loi physique du POST]]
 - **Modules (le code, dans l'ordre de build)** : [[M0 Noyau scx_rago]] · [[M1 Tuning hôte]] · [[M14 Profils par jeu]] · [[M2 Couche Proton]] · [[M3 Chiffrement LUKS]] · [[M4 Updates A-B]] · [[M5 Micro-Windows]] · [[M7 Bibliothèque partagée]] · [[M6 Fast OS Switch]] · [[M8 Optimisation switch]] · [[M9 GPU]] · [[M10 Télémétrie]] · [[M11 Rago UI]] · [[M12 Installateur]] · [[M13 Build ISO]]
