@@ -25,8 +25,10 @@ Retour à [[Projet]]. Voir [[État actuel]] et [[Reprendre le projet]].
    - `dosfstools` en dépendance, option tracefs pour hwlatdetect ;
    - `kernel/patches/sources.lock` (6.18.13) et `kernel/patches/local/0001-x86-boot-compressed-disable-jump-tables.patch` ;
    - verser `runner.sh` / `analyse.py` dans `kernel/tests/`.
-6. **« fusionne » sur la PR #9** ([[M7 Bibliothèque partagée]]), puis [[M6 Fast OS Switch]] avec Sofiene (module dur).
-   - La PR #9 touche les mêmes notes du vault que la mise à jour du 18/12 : il faudra la remettre à jour avant de fusionner.
+6. **Relire puis « fusionne » sur la PR #9** ([[M7 Bibliothèque partagée]]), puis [[M6 Fast OS Switch]] avec Sofiene (module dur).
+   - À relire : les choix techniques de M7 ([[Décisions]], « Choix techniques de Claude (M7) »).
+   - Branche remise à jour sur `main` le 18/12, après la fusion de la PR #11.
+7. **Tester [[M7 Bibliothèque partagée]] sur la Victus**, après [[M5 Micro-Windows]], seulement sur le SSD de test. Commandes dans [[État actuel]].
 
 ## Ordre de build restant
 **M6 → M8 → M9 → M10 → M11 → M12 → M13** (ordre retenu le 14/11 : « M7 passe AVANT M6 : le switch doit être bâti contre une bibliothèque partagée déjà figée »).
@@ -35,7 +37,7 @@ Retour à [[Projet]]. Voir [[État actuel]] et [[Reprendre le projet]].
 ## Déjà fait
 - **Dans `main`, testés sans matériel** (conteneur, VM, chroot) : [[M1 Tuning hôte]], [[M14 Profils par jeu]], [[M2 Couche Proton]], [[M3 Chiffrement LUKS]], [[M4 Updates A-B]], [[M5 Micro-Windows]]. Aucun n'est encore testé sur matériel.
 - **[[M0 Noyau scx_rago]]** : dans `main` et testé sur matériel (VictusHP), sauf Secure Boot.
-- [[M7 Bibliothèque partagée]] : codé, PR #9 ouverte.
+- [[M7 Bibliothèque partagée]] : codé (14/11) ; côté Linux testé (conteneur, VM qemu avec vrai ntfs3) ; agent Windows jamais exécuté ; PR #9 ouverte, attend « fusionne ».
 
 ## Le nettoyage reste à faire à la fin des tests
 Liste dans [[État actuel]] : démasquer la veille et retirer le réglage temporaire de logind (capot ignoré, 18/12), supprimer les fichiers temporaires, arrêter `caffeinate` ; Sofiene coupe sshd et change le mot de passe.

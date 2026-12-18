@@ -8,7 +8,7 @@ maj: 2026-12-18
 Pour repartir vite : [[Reprendre le projet]]. Voir aussi [[Prochaines étapes]], [[Questions ouvertes]], [[Journal]]. Retour à [[Projet]].
 
 ## En une phrase
-`main` = M0 + M1 + M14 + M2 + M3 + M4 + M5 (+ le hook Rago Hub de la PR #10). [[M7 Bibliothèque partagée]] est codé, mais sa PR #9 est encore ouverte et attend « fusionne ». **Seul [[M0 Noyau scx_rago]] a été testé sur vrai matériel** (VictusHP, du 12 au 16/12) : le noyau Rago 6.18.13 et scx_rago tournent, et la latence a été mesurée de façon fiable. **Secure Boot ne marche pas encore** : le firmware HP refuse le shim Fedora 16.1, donc Secure Boot est désactivé ([[Sécurité et boot]]). Tous les autres modules n'ont **jamais été testés sur matériel**.
+`main` = M0 + M1 + M14 + M2 + M3 + M4 + M5 (+ le hook Rago Hub de la PR #10 et le vault du 18/12 des PR #11 et #12). [[M7 Bibliothèque partagée]] est codé, mais sa PR #9 est encore ouverte et attend « fusionne ». **Seul [[M0 Noyau scx_rago]] a été testé sur vrai matériel** (VictusHP, du 12 au 16/12) : le noyau Rago 6.18.13 et scx_rago tournent, et la latence a été mesurée de façon fiable. **Secure Boot ne marche pas encore** : le firmware HP refuse le shim Fedora 16.1, donc Secure Boot est désactivé ([[Sécurité et boot]]). Tous les autres modules n'ont **jamais été testés sur matériel**.
 
 ## PR (vérifié sur GitHub le 18/12)
 | PR | Contenu | État |
@@ -22,6 +22,8 @@ Pour repartir vite : [[Reprendre le projet]]. Voir aussi [[Prochaines étapes]],
 | #8 | M5 | fusionnée le 14/11 |
 | #9 | M7, branche `claude/m7-bibliotheque-partagee` | **ouverte** depuis le 14/11, attend « fusionne » |
 | #10 | hook Rago Hub pour les fils cloud (`.claude/hooks/hub.py`, `.claude/hooks/rago-hub-report.py`, `.claude/settings.json`) | fusionnée le 26/11 |
+| #11 | vault du 18/12 (branche `claude/vault-etat-18-12`, note [[Reprendre le projet]]) | fusionnée le 18/12 (commit de fusion `6dfc6f7`) |
+| #12 | vault du 18/12 au soir (boucle de logind arrêtée, BIOS vérifié, option A datée du 12/12), branche `claude/vault-logind-bios-option-a-18-12` | fusionnée le 18/12 (commit de fusion `0c4506e`) |
 
 ## Tableau des modules
 | Module | État | Statut |
@@ -35,7 +37,7 @@ Pour repartir vite : [[Reprendre le projet]]. Voir aussi [[Prochaines étapes]],
 | [[M3 Chiffrement LUKS]] | codé, dans `main` (PR #6) ; VM UEFI + TPM émulé 90/90 ; jamais testé sur matériel | EN COURS |
 | [[M4 Updates A-B]] | codé, dans `main` (PR #7) ; VM Secure Boot + TPM émulé 141/141 ; jamais testé sur matériel | EN COURS |
 | [[M5 Micro-Windows]] | codé, **fusionné dans `main` (PR #8, 14/11)** ; côté Linux testé (conteneur, VM) ; jamais exécuté côté Windows ni testé sur matériel | EN COURS |
-| [[M7 Bibliothèque partagée]] | codé le 14/11 sur `claude/m7-bibliotheque-partagee` ; **PR #9 ouverte**, attend « fusionne » ; jamais testé sur matériel | EN COURS |
+| [[M7 Bibliothèque partagée]] | codé le 14/11 sur `claude/m7-bibliotheque-partagee` : partition NTFS RAGO-LIB montée par Linux avec ntfs3 (jamais ntfs-3g ni `force`), en écriture seulement si Windows s'est arrêté proprement (état dans RAGO-COMM) ET si le volume est propre sur le disque, sinon lecture seule ; hibernation de Linux refusée tant qu'un NTFS est monté ; requêtes install / launch (Steam, Epic, Riot) ; agent Windows (`C:\Rago\agent`) : RAGO-LIB en ligne au démarrage après « running » (réparée si « sale »), hors ligne à l'arrêt avant « off », verrou démarrage / arrêt, clients officiels, finalisation dans la session du joueur ; relecture indépendante (23 signalements, tous traités) ; tests Linux 58 en conteneur, VM qemu 66/66 (noyau Ubuntu 6.8, vrai ntfs3, systemd 255 ; les 58 tests repassés en vrai NTFS), agent 45/45 et charge utile 23/23 en lecture statique ; **PR #9 ouverte**, attend « fusionne » (branche remise à jour sur `main` le 18/12) ; **jamais exécuté côté Windows ni testé sur matériel** | EN COURS |
 | M6, M8 à M13 | rien d'écrit ; ordre après M7 : M6 → M8 → M9 → M10 → M11 → M12 → M13 | CONFIRMÉ |
 | Machine de test | VictusHP de Sofiene, Arch sur un SSD externe en USB (détail dans [[Prérequis matériel]]) | CONFIRMÉ |
 | Modèle économique | freemium (base gratuite + Rago Pro ~30-40 € une fois), Console premium plus tard | À DÉCIDER ([[Monétisation]]) |
@@ -118,7 +120,7 @@ Pour repartir vite : [[Reprendre le projet]]. Voir aussi [[Prochaines étapes]],
 
 ## Ce qui attend Sofiene
 1. **Secure Boot, option A** ([[Décisions]]) : finir l'étape B (diagnostic), puis installer le shim plus récent, réactiver Secure Boot et relancer le test de M0. Détail dans [[Prochaines étapes]].
-2. « fusionne » sur la PR #9 (M7), puis lancer M6 avec Claude (module dur). La PR #9 touche les mêmes notes du vault que cette mise à jour : elle sera à remettre à jour avant sa fusion.
+2. Relire la PR #9 ([[M7 Bibliothèque partagée]]) et dire si les choix techniques de M7 conviennent ([[Décisions]], « Choix techniques de Claude (M7) ») ; puis « fusionne », et lancer [[M6 Fast OS Switch]] avec Claude (module dur). La branche de la PR #9 a été remise à jour sur `main` le 18/12, après la fusion de la PR #12.
 3. Accord pour la PR des correctifs de scripts et de `sources.lock` (section « À committer »).
 
 ## Comment tester les modules suivants sur la Victus
@@ -142,3 +144,10 @@ Pour repartir vite : [[Reprendre le projet]]. Voir aussi [[Prochaines étapes]],
    - À surveiller : l'écran gris (kwin / amdgpu) et le GPU NVIDIA (pilote `nouveau` chargé, aucun pilote propriétaire).
    - Détail : [[M2 Couche Proton]].
 4. **M3, M4, M5, M7** : voir leurs notes ([[M3 Chiffrement LUKS]], [[M4 Updates A-B]], [[M5 Micro-Windows]], [[M7 Bibliothèque partagée]]). Elles demandent toutes Secure Boot et un vrai TPM (la Victus a un TPM 2.0).
+5. **M7** (après M5, seulement sur le SSD de test) :
+   - partition NTFS `RAGO-LIB` (GPT « Microsoft basic data », à côté de RAGO-COMM) ;
+   - `sudo host/setup_library.sh install`, `sudo rago-library check`, `sudo rago-library mount` une fois puis `umount` ;
+   - `sudo rago-library install steam <id>` ; démarrer Windows (la fenêtre de la bibliothèque s'ouvre) ; installer dans `L:\Games\Steam` ; éteindre Windows par le menu ;
+   - sous Linux, `sudo rago-library status` (doit dire « off », écriture permise) et `list`.
+   - À regarder : RAGO-LIB bien hors ligne au démarrage suivant de Windows (Gestion des disques), journal `C:\ProgramData\Rago\logs\agent.log` (nom du signataire lu pour chaque installateur, « hors ligne » confirmé à l'arrêt), une installation coupée par un redémarrage qui reprend, Epic et Riot, Vanguard.
+   - Détail : `windows/rago-agent/README.md` et [[M7 Bibliothèque partagée]].
