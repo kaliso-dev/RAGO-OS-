@@ -76,6 +76,11 @@
 .PARAMETER AgentPath
     Dossier de l'agent de la bibliothèque partagée (M7), copié dans
     C:\Rago\agent (défaut : windows\rago-agent du dépôt).
+.PARAMETER ShellPath
+    Dossier du shell du Fast OS Switch (M6), copié dans C:\Rago\shell
+    (défaut : windows\rago-shell du dépôt). Le shell de maintenance de M5
+    (C:\Rago\bin\rago-shell.ps1) reste : le shell de M6 s'en sert quand il n'y
+    a pas de bascule en cours.
 .PARAMETER Hibernation
     off (défaut, décision du 14/11 : le micro-Windows est sans état, il ne
     s'hiberne jamais lui-même ; l'hibernation du switch est celle de Linux, M6)
@@ -103,6 +108,7 @@ param(
     [string]$UnattendPath = (Join-Path $PSScriptRoot 'autounattend.xml'),
     [string]$PayloadPath = (Join-Path $PSScriptRoot 'rago'),
     [string]$AgentPath = (Join-Path $PSScriptRoot 'rago-agent'),
+    [string]$ShellPath = (Join-Path $PSScriptRoot 'rago-shell'),
     [string]$UpdatePath,
     [string]$DriverPath,
     [string]$RedistPath,
@@ -117,7 +123,7 @@ param(
     [string]$TimeZone,
     [int]$InstallToDisk = -1,
     [int]$InstallToPartition = -1,
-    [string]$ShellCommand = 'powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -WindowStyle Maximized -File "C:\Rago\bin\rago-shell.ps1"',
+    [string]$ShellCommand = 'powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -WindowStyle Maximized -File "C:\Rago\shell\rago-shell.ps1"',
     [switch]$SkipMeasure,
     [switch]$MakeIso,
     [switch]$PlanOnly,
@@ -171,7 +177,8 @@ if (-not (Test-Path -LiteralPath $SourcePath)) {
 }
 foreach ($f in @($PlanPath, $UnattendPath, (Join-Path $PayloadPath 'bin\rago-security.ps1'), (Join-Path $PayloadPath 'setup\firstboot.ps1'),
         (Join-Path $PayloadPath 'setup\SetupComplete.cmd'), (Join-Path $PayloadPath 'tasks\rago-boot.xml'),
-        (Join-Path $AgentPath 'rago-agent.ps1'), (Join-Path $AgentPath 'launchers.json'))) {
+        (Join-Path $AgentPath 'rago-agent.ps1'), (Join-Path $AgentPath 'launchers.json'),
+        (Join-Path $ShellPath 'rago-shell.ps1'), (Join-Path $ShellPath 'RagoSwitch.psm1'), (Join-Path $ShellPath 'rago-splash.ps1'))) {
     if (-not (Test-Path -LiteralPath $f)) { throw ('fichier du dépôt manquant : ' + $f) }
 }
 if ($PlayerName -notmatch '^[A-Za-z0-9][A-Za-z0-9 ._-]{0,19}$' -or $PlayerName.EndsWith('.')) { throw '-PlayerName : 1 à 20 caractères (lettres, chiffres, espace . _ -)' }
@@ -653,6 +660,12 @@ try {
     New-Item -ItemType Directory -Path $agentDst -Force | Out-Null
     foreach ($f in @(Get-ChildItem -LiteralPath $AgentPath -File | Where-Object { $_.Extension -in @('.ps1', '.psm1', '.json', '.md') })) {
         Copy-Item -LiteralPath $f.FullName -Destination $agentDst -Force
+    }
+    # Shell du Fast OS Switch (M6) : C:\Rago\shell.
+    $shellDst = Join-Path $rago 'shell'
+    New-Item -ItemType Directory -Path $shellDst -Force | Out-Null
+    foreach ($f in @(Get-ChildItem -LiteralPath $ShellPath -File | Where-Object { $_.Extension -in @('.ps1', '.psm1', '.md') })) {
+        Copy-Item -LiteralPath $f.FullName -Destination $shellDst -Force
     }
     if ($RedistPath) { Copy-Item -LiteralPath $RedistPath -Destination (Join-Path $rago 'redist') -Recurse -Force }
     $scripts = Join-Path $Mount 'Windows\Setup\Scripts'
