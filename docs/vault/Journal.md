@@ -1,7 +1,7 @@
 ---
 type: pilotage
 tags: [journal]
-maj: 2026-12-18
+maj: 2026-12-19
 ---
 # Journal
 
@@ -76,3 +76,5 @@ Une ligne datée par événement marquant. Retour à [[Projet]].
 - **18/12/2026 (nuit)** — Sur l'accord de Sofiene, correction de [[M6 Fast OS Switch]] : en `auto`, seul un Windows sur le disque de RAGO-COMM peut être choisi (le Windows de Sofiene n'est jamais pris). Tests 47/47 sur le Mac et sur la Victus, `check` réel en lecture seule conforme. SSD de la Victus stable 2 h avec le correctif USB (aucune erreur).
 - **18/12/2026 (nuit, suite)** — État réel de la Victus relevé : M0 actif (noyau `6.18.13-rago`, PREEMPT complet, 1000 Hz, scx_rago chargé), CPU en `performance` ; M1 à M5 pas installés. Pistes d'optimisation de M0 notées dans [[Prochaines étapes]] (à décider après une mesure avec M1). Rappel de Sofiene : le vault est la source de vérité, tout l'état du projet doit y être à jour en permanence ([[Décisions]]).
 - **18/12/2026 (23:50)** — Sur l'accord de Sofiene : branches poussées, PR #13 (vault) et #14 (M6, empilée sur #13) ouvertes ; correctif USB du SSD rendu permanent sur la Victus (`kernel.conf` + `rago.conf`, copies dans `/root`), Sofiene a tapé le mot de passe sudo.
+- **19/12/2026 (00:00)** — [[M1 Tuning hôte]] installé sur la Victus, sur l'accord de Sofiene : `perf` 7.3.8 pris sur l'archive d'Arch (absent des miroirs, base pacman du 12/12), tuned + irqbalance, `install` par défaut, entrée de démarrage refaite, redémarrage. `verify` = 0 après redémarrage. Mesure de latence (protocole de M0, 36 min) lancée à 00:01 dans `~/m1-mesure-20261219-0001/`. Frame-times impossibles pour l'instant (ni Steam, ni MangoHud, ni jeu) : reportés à [[M2 Couche Proton]].
+- **19/12/2026 (00:38)** — Mesure de latence après [[M1 Tuning hôte]] finie (`~/m1-mesure-20261219-0001/`) : identique à M0 (moyenne 4,18–4,23 µs, p99 5–6 µs, max 3,2–3,3 ms, 202 à 234 pics > 1 ms par passe, hwlatdetect 0). M1 ne change pas les pics : ils ne viennent pas de la gestion d'énergie, des IRQ ni du watchdog.
