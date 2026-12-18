@@ -8,7 +8,7 @@ maj: 2026-12-18
 Retour à [[Projet]]. Voir [[État actuel]] et [[Reprendre le projet]].
 
 ## Dans l'ordre (18/12/2026)
-0. **Rendre permanent le correctif USB du SSD** (`usb-storage.quirks=0bda:9210:u` dans `RAGO_CMDLINE_EXTRA` de `/etc/rago/kernel.conf`, puis régénérer l'entrée de démarrage) : avec l'accord de Sofiene. Sans lui, le SSD décroche ~5 min après chaque démarrage ([[État actuel]], « Problèmes connus »).
+0. ~~**Rendre permanent le correctif USB du SSD**~~ **Fait le 18/12 à 23:51** (à vérifier au prochain redémarrage : `cat /proc/cmdline`). (`usb-storage.quirks=0bda:9210:u` dans `RAGO_CMDLINE_EXTRA` de `/etc/rago/kernel.conf`, puis régénérer l'entrée de démarrage) : avec l'accord de Sofiene. Sans lui, le SSD décroche ~5 min après chaque démarrage ([[État actuel]], « Problèmes connus »).
 1. **Secure Boot, option A, puis relancer M0** ([[Sécurité et boot]], [[Décisions]]).
    - **Étape B (diagnostic, rien d'installé)** :
      - `makepkg` du shim plus récent d'AUR `shim-signed-bin`, sans l'installer ;
@@ -27,7 +27,7 @@ Retour à [[Projet]]. Voir [[État actuel]] et [[Reprendre le projet]].
    - `kernel/patches/sources.lock` (6.18.13) et `kernel/patches/local/0001-x86-boot-compressed-disable-jump-tables.patch` ;
    - verser `runner.sh` / `analyse.py` dans `kernel/tests/`.
 6. **Finir [[M6 Fast OS Switch]]** (module dur) : première version codée le 18/12 sur la branche locale `claude/m6-fast-os-switch`.
-   - Avec l'accord du chef : pousser la branche et ouvrir la PR.
+   - Branche poussée, **PR #14** ouverte le 18/12 (empilée sur la PR #13 du vault) : relecture et fusion par Sofiene.
    - ~~Passer les 2 tests d'installation sous Linux~~ : fait sur la Victus le 18/12 (47/47), ainsi que le correctif du choix `auto` du Windows.
    - Sur la Victus, après M3, M5 et M7 installés : `rago-switch check` doit passer, puis un vrai aller-retour (critère dans la note du module).
    - La PR #9 ([[M7 Bibliothèque partagée]]) est fusionnée depuis le 18/12.
