@@ -53,3 +53,11 @@ Une ligne datée par événement marquant. Retour à [[Projet]].
 - **18/12/2026** — Sur l'accord de Sofiene, PR #11 (vault du 18/12) fusionnée dans `main` par un commit de fusion (pas de squash) : `6dfc6f7`.
   - Branche de la PR #9 ([[M7 Bibliothèque partagée]]) remise à jour sur la nouvelle `main` : conflits du vault résolus en gardant l'état du 18/12 et en y ajoutant M7.
   - PR #9 toujours ouverte : elle attend un nouveau « fusionne ».
+- **18/12/2026 (soir)** — Le chef tranche à la place de Sofiene, qui ne peut pas répondre aux questions techniques ([[Décisions]]) :
+  - **Boucle de logind** :
+    - fichier `90-rago-test-capot-ignore.conf` posé (capot ignoré, réglage temporaire) ;
+    - un premier redémarrage de logind à 18:04:19 est resté sans effet : Claude avait écrit le fichier vide par erreur. Fichier corrigé, logind redémarré à 18:04:35 ;
+    - boucle arrêtée ;
+    - journal réduit de 4 Go à 164 Mo à 18:05.
+  - **BIOS** vérifié par `dmidecode` : AMI F.18 du 25/07/2023. Le vault était juste.
+  - **Option A du Secure Boot** datée du 12/12 (historique du fil de Claude) et reformulée : « Option A retenue : shim-signed-bin (shim signé Microsoft) + MOK, Rago OS par défaut ».

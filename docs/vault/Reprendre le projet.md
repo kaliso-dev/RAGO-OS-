@@ -14,7 +14,7 @@ maj: 2026-12-18
 - **Matériel** : seul [[M0 Noyau scx_rago]] a tourné sur une vraie machine (VictusHP, SSD externe).
   - Le noyau `6.18.13-rago` et scx_rago marchent.
   - Latence : moyenne ≈ 4,2 µs ; 99,98 % des réveils ≤ 25 µs ; pics de 2 à 3,3 ms qui viennent de la plateforme.
-- **Secure Boot** : le firmware HP refuse le shim Fedora 16.1, donc Secure Boot est désactivé. Décision : option A (shim plus récent) ; le diagnostic (étape B) n'est pas fini. Voir [[Sécurité et boot]].
+- **Secure Boot** : le firmware HP refuse le shim Fedora 16.1, donc Secure Boot est désactivé. Option A retenue le 12/12 : shim-signed-bin (shim signé Microsoft) + MOK, Rago OS par défaut. Le diagnostic du refus (étape B) n'est pas fini. Voir [[Sécurité et boot]].
 - **Non commité** (sur la Victus seulement) : `kernel/patches/sources.lock` (6.18.13) et `kernel/patches/local/0001-x86-boot-compressed-disable-jump-tables.patch`.
 
 ## Quoi lire en premier
@@ -47,7 +47,7 @@ maj: 2026-12-18
 3. Lire, en lecture seule, la db Secure Boot du firmware HP, et comparer.
 4. Avec l'accord de Sofiene seulement : installer le shim, réactiver Secure Boot, relancer le test de M0.
 
-Avant cela, regarder la boucle de `systemd-logind` (capot fermé et veille masquée) décrite dans [[État actuel]].
+La boucle de `systemd-logind` est arrêtée depuis le 18/12 : le capot est ignoré par un réglage temporaire, à retirer au nettoyage final. Voir [[État actuel]].
 
 ## Plan détaillé (`docs/plan/` du dépôt)
 - `Rago_OS_Pro_Build_Bible.md` — **la bible v7**, le plan d'ingénierie complet :
@@ -85,6 +85,7 @@ La ligne « Ordre : M0 → … → M6 → M7 → … » en tête de ce fichier e
 
 ## Règles
 - **Rien poussé ni modifié sans la demande explicite de Sofiene.** On travaille par branche + PR ; « fusionne » de Sofiene = accord pour fusionner.
+- **Les questions techniques sont tranchées par le chef** (18/12 : « Sofiene ne peut pas répondre aux questions techniques, je tranche »).
 - **Paquets** : `pacman -S --needed` uniquement ; jamais `pacman -Sy` seul ni `pacman -Syu`.
 - **Ne jamais toucher `nvme0n1`** (le Windows de Sofiene) : ni écriture, ni montage, ni formatage, ni bootloader.
 - Pas de redémarrage, ni de changement EFI / BIOS / MOK, sans demande de Sofiene. `efibootmgr` en lecture seule.
