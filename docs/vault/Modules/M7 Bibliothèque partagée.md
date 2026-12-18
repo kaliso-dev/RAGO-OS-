@@ -1,12 +1,12 @@
 ---
 type: module
 tags: [module, phase-B]
-maj: 2026-11-14
-statut: À FAIRE
+maj: 2026-12-18
+statut: EN COURS
 ---
 # M7 Bibliothèque partagée
 
-> Phase B. Statut : **À FAIRE** (aucun code écrit). Retour à [[Projet]], carte [[Architecture]].
+> Phase B. Statut : **EN COURS** — **code écrit le 14/11 sur la branche `claude/m7-bibliotheque-partagee`, PR #9 ouverte vers `main`, pas fusionnée** : elle attend « fusionne » de Sofiene (vérifié sur GitHub le 18/12). Le détail du code, de ses tests (conteneur, VM qemu avec le vrai pilote ntfs3 ; côté Windows jamais exécuté) et de ses choix est dans cette note **sur la branche de la PR #9**. Tant qu'elle n'est pas fusionnée, `main` ne contient que le plan ci-dessous. Jamais testé sur matériel. Avant la fusion, la PR #9 sera à remettre à jour : elle touche les mêmes notes du vault que la mise à jour du 18/12. Retour à [[Projet]], carte [[Architecture]].
 
 **Objectif.** Gérer/installer ses jeux Windows depuis l'UI Rago ; le micro-Windows les lance au native speed.
 

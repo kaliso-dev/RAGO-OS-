@@ -1,38 +1,135 @@
 ---
 type: pilotage
 tags: [état, pilotage]
-maj: 2026-11-14
+maj: 2026-12-18
 ---
-# État actuel (14/11/2026)
+# État actuel (18/12/2026)
 
-Voir aussi [[Prochaines étapes]], [[Questions ouvertes]], [[Journal]]. Retour à [[Projet]].
+Pour repartir vite : [[Reprendre le projet]]. Voir aussi [[Prochaines étapes]], [[Questions ouvertes]], [[Journal]]. Retour à [[Projet]].
 
 ## En une phrase
-**[[M0 Noyau scx_rago]], [[M1 Tuning hôte]], [[M14 Profils par jeu]], [[M2 Couche Proton]], [[M3 Chiffrement LUKS]] et [[M4 Updates A-B]] sont codés et dans `main`** (`main` = M0 + M1 + M2 + M3 + M4 + M14 ; M4 fusionné par la PR #7 le 13/11) et testés là où Claude peut le faire (VM qemu, conteneur, chroot, disques virtuels) ; aucun n'a **jamais été testé sur vrai matériel** (pas de machine de test pour l'instant). **[[M5 Micro-Windows]] est codé (14/11)** sur la branche `claude/project-thread-pq1zgv`, une seule PR vers `main` (PR #8), à relire par Sofiene avant M7 : côté Linux testé (conteneur, VM sur deux noyaux), côté Windows **jamais exécuté** (scripts Windows, conteneur Linux) ; ablation réelle, démarrage, jeu réel et taille finale attendent l'ISO (Windows 11 Pro 25H2 ou plus, décision du 14/11) et la machine. Ordre retenu le 14/11 : M5 → M7 → M6 → M8 → M9 → M10 → M11 → M12 → M13 ([[Prochaines étapes]]). Décision du 13/11 : en attendant la machine, on avance sur les modules testables sans matériel dédié, un à la fois.
+`main` = M0 + M1 + M14 + M2 + M3 + M4 + M5 (+ le hook Rago Hub de la PR #10). [[M7 Bibliothèque partagée]] est codé, mais sa PR #9 est encore ouverte et attend « fusionne ». **Seul [[M0 Noyau scx_rago]] a été testé sur vrai matériel** (VictusHP, du 12 au 16/12) : le noyau Rago 6.18.13 et scx_rago tournent, et la latence a été mesurée de façon fiable. **Secure Boot ne marche pas encore** : le firmware HP refuse le shim Fedora 16.1, donc Secure Boot est désactivé ([[Sécurité et boot]]). Tous les autres modules n'ont **jamais été testés sur matériel**.
 
-## Tableau
-| Sujet | État | Statut |
+## PR (vérifié sur GitHub le 18/12)
+| PR | Contenu | État |
+|---|---|---|
+| #1 | M0 | fusionnée le 13/11 |
+| #2, #3 | M1 (la #2 a été fusionnée dans la branche de M0 ; la #3 l'a mis dans `main`) | fusionnées le 13/11 |
+| #4 | M14 | fusionnée le 13/11 |
+| #5 | M2 | fusionnée le 13/11 |
+| #6 | M3 | fusionnée le 13/11 |
+| #7 | M4 | fusionnée le 13/11 |
+| #8 | M5 | fusionnée le 14/11 |
+| #9 | M7, branche `claude/m7-bibliotheque-partagee` | **ouverte** depuis le 14/11, attend « fusionne » |
+| #10 | hook Rago Hub pour les fils cloud (`.claude/hooks/hub.py`, `.claude/hooks/rago-hub-report.py`, `.claude/settings.json`) | fusionnée le 26/11 |
+
+## Tableau des modules
+| Module | État | Statut |
 |---|---|---|
 | Architecture | 2 couches (Proton natif + Fast OS Switch), VM abandonnée | DÉCIDÉ |
 | Plan technique | bible v7 + 4 études dans `docs/plan/` | CONFIRMÉ |
-| M0 (noyau + scx_rago) | code écrit ; VM 9/9, pipeline noyau OK sur un arbre 6.8 ; `sign` / `bootloader` et démarrage Secure Boot actif (systemd-boot signé → noyau signé) vus dans la VM de M4 ; mode A/B ajouté par M4 (fusionné, PR #7) ; jamais testé sur matériel ; dans `main` (PR #1) | EN COURS |
-| M1 (tuning hôte) | code écrit ; 105 + 89 tests en conteneur, VM qemu 59/59 sur 2 démarrages ; jamais testé sur matériel ; dans `main` (PR #3) | EN COURS |
-| M14 (profils par jeu) | code écrit ; 31 + 12 tests Rust, schéma 42/42, vrai noyau 23/23, VM qemu 43/43 ; hook M5 (`windows-security`) fourni le 14/11, hook M9 en attente ; jamais testé sur matériel ; dans `main` (PR #4) | EN COURS |
-| M2 (couche Proton) | code écrit ; 94 + 22 + 64 + 72 tests en conteneur (dont vrais binaires M14 / M0), chroot Ubuntu 25.10 avec les vrais paquets 116/116 (Steam, gamescope, gamemode, vrai polkit, MangoHud ; la session gamescope elle-même demande un vrai GPU) ; Proton-GE / Heroic pas encore épinglés (`host/setup_proton_layer.sh lock`, GitHub bloqué) ; affichage / VRR / HDR / FPS en attente de matériel ; dans `main` (PR #5) | EN COURS |
-| M3 (chiffrement LUKS2 + TPM) | code écrit ; 160 tests de fonctions, 168 en fausse racine (dracut, mkinitcpio), 116 sur loop devices avec TPM émulé (swtpm), VM qemu UEFI + TPM émulé 90/90 sur 6 démarrages (déverrouillage par le TPM sans passphrase, hibernation et reprise vers le swap chiffré, slots A et B, Secure Boot activé → passphrase de secours puis `reseal`) ; vrai TPM / firmware, passphrase au vrai clavier, mkinitcpio réel et FPS en attente de matériel ; fusionné dans `main` (PR #6, 13/11) ; étendu par M4 (un jeton TPM par entrée de démarrage, PCR 11 ; fusionné, PR #7) | EN COURS |
-| M4 (mises à jour A/B + UKI signée) | code écrit ; 101 + 149 tests sans root (aussi dans un chroot Ubuntu 26.04), 74 sur loop devices avec TPM émulé, VM UEFI Secure Boot + TPM émulé 141/141 sur 12 démarrages (UKI modifiée refusée par Secure Boot, retours automatiques, re-scellement manqué → passphrase de secours) ; jamais testé sur matériel ; fusionné dans `main` (PR #7, 13/11) | EN COURS |
-| M5 (micro-Windows) | code écrit (14/11) : ablation DISM hors ligne de l'ISO du joueur (`windows/compile_micro_engine.ps1`), installation sans surveillance, scripts `C:\Rago` (profils `compat_max` / `perf`, rapport de mesure, shell provisoire), hook `windows-security` + RAGO-COMM côté Linux ; hook 21/21, VM 57/57 sur Ubuntu 24.04 et 25.10 (vraie FAT32, vrai `rago-profiled`), plan 13/13, autounattend 10/10, scripts PowerShell 23/23 (lecture statique) ; décisions du 14/11 avant fusion intégrées (hibernation de Windows coupée par défaut, pas de mise à jour en ligne avec `UsoSvc` et le réparateur gardés) ; **jamais exécuté côté Windows ni testé sur matériel** ; taille non mesurée ; PR #8 vers `main` à relire | EN COURS |
-| Modules M6 à M13 | rien d'écrit | CONFIRMÉ |
-| Machine de test | aucune pour l'instant (13/11) ; piste : portable de Sofiene avec un SSD externe pour ne pas risquer son disque | À VÉRIFIER |
-| Modèle économique | freemium (base gratuite + Rago Pro ~30-40 € one-time), Console premium plus tard | À DÉCIDER ([[Monétisation]]) |
+| [[M0 Noyau scx_rago]] | dans `main` (PR #1). **Testé sur matériel (VictusHP, 12–16/12)** : noyau `6.18.13-rago` (CachyOS + BORE, Clang, x86-64-v3) construit, empaqueté, installé et signé MOK ; scx_rago chargé ; clé MOK inscrite ; chaîne shim → systemd-boot → noyau en place. Latence fiable : moyenne ≈ 4,2 µs, 99,98 % des réveils ≤ 25 µs, pics de 2 à 3,3 ms qui viennent de la plateforme. **Pas encore validé : Secure Boot actif** (le firmware HP refuse le shim). Restent aussi : la comparaison avec Arch sans scx_rago, les défauts du script de build et 2 fichiers à committer | EN COURS (testé sur matériel, partiel) |
+| [[M1 Tuning hôte]] | codé, dans `main` (PR #3) ; VM 59/59 ; jamais testé sur matériel | EN COURS |
+| [[M14 Profils par jeu]] | codé, dans `main` (PR #4) ; vrai noyau 23/23, VM 43/43 ; jamais testé sur matériel | EN COURS |
+| [[M2 Couche Proton]] | codé, dans `main` (PR #5) ; chroot Ubuntu 25.10 116/116 ; jamais testé sur matériel. Risque vu sur la Victus : écran gris à la connexion (kwin, amdgpu), voir plus bas | EN COURS |
+| [[M3 Chiffrement LUKS]] | codé, dans `main` (PR #6) ; VM UEFI + TPM émulé 90/90 ; jamais testé sur matériel | EN COURS |
+| [[M4 Updates A-B]] | codé, dans `main` (PR #7) ; VM Secure Boot + TPM émulé 141/141 ; jamais testé sur matériel | EN COURS |
+| [[M5 Micro-Windows]] | codé, **fusionné dans `main` (PR #8, 14/11)** ; côté Linux testé (conteneur, VM) ; jamais exécuté côté Windows ni testé sur matériel | EN COURS |
+| [[M7 Bibliothèque partagée]] | codé le 14/11 sur `claude/m7-bibliotheque-partagee` ; **PR #9 ouverte**, attend « fusionne » ; jamais testé sur matériel | EN COURS |
+| M6, M8 à M13 | rien d'écrit ; ordre après M7 : M6 → M8 → M9 → M10 → M11 → M12 → M13 | CONFIRMÉ |
+| Machine de test | VictusHP de Sofiene, Arch sur un SSD externe en USB (détail dans [[Prérequis matériel]]) | CONFIRMÉ |
+| Modèle économique | freemium (base gratuite + Rago Pro ~30-40 € une fois), Console premium plus tard | À DÉCIDER ([[Monétisation]]) |
+
+## Machine de test (résumé)
+- VictusHP (Victus by HP Laptop 16-e0xxx) : Ryzen 5 5600H, iGPU AMD + **NVIDIA RTX 3060 Mobile**, BIOS AMI F.18 (selon la DMI).
+- Arch Linux sur le SSD KIOXIA 256 Go branché en USB (`sda`). `sda1` = ESP (UUID `B079-AA8B`, montée sur `/boot`), `sda2` = ext4 (`/`).
+- `nvme0n1` = le Windows de Sofiene : **jamais touché**.
+- Hôte `RAGO-TEST`, IP 192.168.1.180, utilisateur `rago`, sshd actif. Pilotée en SSH depuis le MacBook.
+- Détail dans [[Prérequis matériel]], reconnexion dans [[Reprendre le projet]].
+
+## Test de M0 : où on en est
+- **Fait** :
+  - build ;
+  - paquet `linux-rago 6.18.13_rago-2` ;
+  - signature MOK, `install`, `scx-install`, `bootloader` (chaîne shim) ;
+  - inscription de la clé MOK ;
+  - 4 séries de mesure fiables de 36 min chacune : hwlatdetect, puis 3 × (cyclictest rt + other) sous charge.
+- **Résultats** :
+  - moyenne 4,2 µs à 100 °C (5,1 µs dans la série à 67 °C) ;
+  - p99 de 5 à 8 µs ;
+  - p99.9 de 7 à 12 µs ;
+  - une seule passe sort du lot (série du 16/12 à 02:21, rt-3) : p99 13 µs, p99.9 22 µs ;
+  - max ≈ 3,3 ms ;
+  - environ 200 à 240 pics > 1 ms par passe de 5 min ;
+  - hwlatdetect : 0 dépassement ;
+  - **other = rt sous scx_rago**.
+  - Tableaux complets dans [[M0 Noyau scx_rago]].
+- **Pas fait** :
+  - Secure Boot actif (option A décidée, étape B de diagnostic pas finie) ;
+  - mesure d'Arch sans scx_rago avec le même protocole et le même état thermique ;
+  - test du routage (ce CPU est symétrique : ni X3D ni hybride).
+- **Le script `kernel/tests/m0_hardware_test.sh` répond FAIL (4) le 16/12 à 00:00.** Les 4 échecs :
+  - Secure Boot inactif ;
+  - clé MOK pas encore inscrite à ce moment-là ;
+  - cyclictest rt et other « pas meilleurs » que la référence Arch, alors que les écarts sont minimes (max 3107 contre 3111 µs, moyenne entière 4 contre 3). Le critère est trop bruité.
+
+## Problèmes connus (Victus)
+- **Écran gris à la connexion** (démarrage du 16/12, 11:26) : kwin « Modeset failed », amdgpu « Pageflip timed out ». C'est un risque pour [[M2 Couche Proton]] et gamescope. Pas encore diagnostiqué.
+- **Fermer le capot = arrêt sale.** Le 16/12 à 08:35, « Lid closed » a mis la machine en veille, et elle ne s'est jamais réveillée proprement : le journal s'arrête à « PM: suspend entry ».
+  - Contournement pendant les mesures : `sleep`, `suspend`, `hibernate` et `hybrid-sleep.target` masqués, et mesures lancées sous `systemd-inhibit`.
+- **Effet de bord du masquage, constaté le 18/12.** Capot fermé et hors verrou de mesure, `systemd-logind` boucle sur « Suspending… / suspend.target is masked » :
+  - environ 1 cœur occupé en continu (39 h de CPU sur 52 h de marche) ;
+  - journal à 3,9 Go, sous le plafond de journald ;
+  - début exact inconnu (le journal a tourné). Probablement depuis la fin du verrou de la mesure 3 (16/12, vers 17:26).
+  - Ni démasquer ni changer logind sans accord : démasquer avec le capot fermé relancerait la veille qui a planté le 16/12. Voir [[Questions ouvertes]].
+- **hwlatdetect a besoin d'un espace de montage privé** (`unshare -m`, avec tracefs monté sur `/sys/kernel/debug/tracing`). En cause, `CONFIG_TRACEFS_AUTOMOUNT_DEPRECATED` n'est pas activé dans le noyau Rago.
+
+## À committer / corriger (rien n'est poussé)
+- **Non commités sur la Victus** (`~/RAGO-OS-`, branche `main`) :
+  - `kernel/patches/sources.lock` : 6.18.13, commits CachyOS `505aef20…` (patchs) et `39737576…` (config `linux-cachyos-lts`), sha256 ;
+  - `kernel/patches/local/0001-x86-boot-compressed-disable-jump-tables.patch` (patch de Nathan Chancellor ; corrige le `ld.lld: Unexpected run-time relocations (.rela)` du build 2).
+- **Défauts de `kernel/build_rago_kernel.sh`** :
+  - `log()` écrit sur stdout au lieu de `>&2` ;
+  - la boucle du manifeste casse sous `set -e` ;
+  - la dépendance `rsync` manque (`pacman-pkg` a échoué au build 3) ;
+  - l'étape `install` signe déjà (l'étape `sign` est en double) ;
+  - `lock` remplace aussi `@PATCHES_REF@` / `@CONFIG_REF@` dans les commentaires de `sources.lock`.
+- **`kernel/tests/m0_hardware_test.sh`** : critère cyclictest trop bruité.
+- **À ajouter aux dépendances** :
+  - `dosfstools` (sans lui, l'ESP n'est jamais contrôlée au démarrage) ;
+  - l'option tracefs pour hwlatdetect.
+- Tout cela se fera par PR, avec l'accord de Sofiene.
+
+## Nettoyage à faire à la fin des tests
+- Démasquer `sleep`, `suspend`, `hibernate` et `hybrid-sleep.target`.
+- Supprimer `/tmp/rago-m0` sur le Mac et `~/aur/shim-check` sur la Victus.
+- Arrêter `caffeinate` sur le Mac.
+- Sofiene coupe sshd et change le mot de passe de `rago`.
 
 ## Ce qui attend Sofiene
-1. Relire la PR de [[M5 Micro-Windows]] (PR #8) avant M7, et dire si les choix techniques de M5 conviennent ([[Décisions]], « Choix techniques de Claude (M5) »). Windows Update et hibernation de Windows : tranchés le 14/11 ([[Décisions]]). Questions de M5 encore à trancher ([[Questions ouvertes]]) : services des anti-triche pas forcés en automatique, double démarrage à chaque changement de profil, et (nouvelle) comment reconstruire l'image avec les cumulatifs du mois (exigence sur M13 et M4 : où, quand, par qui, sans perdre les anti-triche installés). Restent aussi celles de [[M4 Updates A-B]] (ancien noyau nu signé MOK, `/home` partagé, clé des images, `panic=10`, politique PCR 11 signée, enrôlement TPM à l'installation).
-2. Quand une machine de test existe, M0 sur la machine de test (Arch / base Rago) : `kernel/build_rago_kernel.sh lock …` (épingler), `all`, puis en root `mok-gen`, `mok-enroll`, redémarrer (MokManager), `install`, `scx-install --user <toi>`. Avant : `m0_hardware_test.sh --save-baseline` sur le noyau d'origine ; après : `m0_hardware_test.sh --baseline …`.
-3. M1 sur la même machine : `sudo host/setup_host_tuning.sh deps`, `install`, `kernel/build_rago_kernel.sh bootloader`, redémarrer, `host/setup_host_tuning.sh verify`, puis comparaison 1 % low MangoHud (`host/tests/m1_frametime_compare.sh`). Détail : [[M1 Tuning hôte]].
-4. M14 sur la même machine : `daemons/rago-profiled/install.sh build`, `sudo … install --user <toi>`, `sudo daemons/rago-profiled/tests/real_kernel_test.sh --bin /usr/bin/rago-profiled`, puis un jeu Steam avec `rago-profiled launch -- %command%`. Détail : [[M14 Profils par jeu]].
-5. M2 sur la même machine : `sudo host/setup_proton_layer.sh deps --enable-32bit`, `install`, `verify` ; démarrer Steam une fois puis le fermer, `host/setup_proton_layer.sh user` ; session « Rago » au gestionnaire de connexion ; un jeu Proton (MangoHud, profil M14, gamemode). Détail et critères : [[M2 Couche Proton]]. Avant : épingler Proton-GE et Heroic (`host/setup_proton_layer.sh lock`, accès GitHub).
-6. M3 sur la même machine, **seulement sur le SSD de test** (formater efface le volume ; garder la passphrase de secours notée à part) : `sudo host/setup_secure_encryption.sh check` (n'écrit rien), puis l'installation chiffrée décrite dans [[M3 Chiffrement LUKS]] (« Utilisation »). À vérifier : démarrage sans rien taper (vrai TPM), passphrase de secours tapée au vrai clavier après une mise à jour du BIOS ou l'activation de Secure Boot, `sudo rago-encryption reseal`, `sudo rago-encryption verify`, hibernation et reprise, FPS inchangés.
-7. M4 sur la même machine, après M0 + M3 (SSD de test) : `sudo host/manage_atomic_updates.sh check`, `setup`, redémarrer (l'UKI du slot A est essayée puis confirmée), `sudo rago-update verify` ; une mise à jour `sudo rago-update apply --clone --run "…"`, redémarrer ; vérifier le retour automatique sur une mise à jour cassée, et que Secure Boot refuse une UKI modifiée. À regarder : déverrouillage par le vrai TPM avec PCR 11 (la confirmation compare PCR 11 mesuré et prédit), chaîne shim → systemd-boot → UKI, noyau Rago dans l'UKI. Détail : [[M4 Updates A-B]].
-8. M5 sur la même machine (ISO **Windows 11 Pro 25H2 ou plus**, téléchargée chez Microsoft, BYOL) : sur un PC Windows, `windows\compile_micro_engine.ps1 -SourcePath <ISO> -PlanOnly`, puis la construction avec `-UpdatePath` (cumulatifs du mois, catalogue Microsoft Update) ; clé USB FAT32 avec `media\` ; installation sur un espace libre du SSD de test ; ordre de démarrage remis (Linux d'abord, `efibootmgr -o`) ; côté Linux `sudo host/setup_windows_security.sh install`, partition RAGO-COMM, `rago-profiled prepare-switch --id valorant`, démarrer Windows, puis `status`. Rapporter `m5-build-report.json` et `reports/m5-engine.json` (RAM, taille, sécurité réelle) et le résultat d'un jeu réel (Valorant en `compat_max`, un jeu EAC / BattlEye en `perf`). Détail : `windows/README.md`.
-9. Prévoir la machine/SSD de test.
+1. **Secure Boot, option A** ([[Décisions]]) : finir l'étape B (diagnostic), puis installer le shim plus récent, réactiver Secure Boot et relancer le test de M0. Détail dans [[Prochaines étapes]].
+2. Décider quoi faire de la boucle de logind et du masquage de la veille (voir plus haut).
+3. « fusionne » sur la PR #9 (M7), puis lancer M6 avec Claude (module dur). La PR #9 touche les mêmes notes du vault que cette mise à jour : elle sera à remettre à jour avant sa fusion.
+4. Accord pour la PR des correctifs de scripts et de `sources.lock` (section « À committer »).
+
+## Comment tester les modules suivants sur la Victus
+- **Seulement sur le SSD de test**, jamais sur `nvme0n1`.
+- M3 et M4 formatent des volumes : les faire seulement si l'on accepte d'effacer l'Arch du SSD de test.
+1. **M1** :
+   - `sudo host/setup_host_tuning.sh deps`, `install`, puis `kernel/build_rago_kernel.sh bootloader` ;
+   - redémarrer, puis `host/setup_host_tuning.sh verify` ;
+   - comparer le 1 % low sous MangoHud avec `host/tests/m1_frametime_compare.sh`.
+   - Détail : [[M1 Tuning hôte]].
+2. **M14** :
+   - `daemons/rago-profiled/install.sh build`, puis `sudo … install --user <toi>` ;
+   - `sudo daemons/rago-profiled/tests/real_kernel_test.sh --bin /usr/bin/rago-profiled` ;
+   - un jeu Steam avec `rago-profiled launch -- %command%`.
+   - Détail : [[M14 Profils par jeu]].
+3. **M2** :
+   - avant : épingler Proton-GE et Heroic (`host/setup_proton_layer.sh lock`) ;
+   - `sudo host/setup_proton_layer.sh deps --enable-32bit`, `install`, `verify` ;
+   - démarrer Steam une fois puis le fermer, puis `host/setup_proton_layer.sh user` ;
+   - session « Rago » ; un jeu Proton (MangoHud, profil M14, gamemode, 1 % low).
+   - À surveiller : l'écran gris (kwin / amdgpu) et le GPU NVIDIA (pilote `nouveau` chargé, aucun pilote propriétaire).
+   - Détail : [[M2 Couche Proton]].
+4. **M3, M4, M5, M7** : voir leurs notes ([[M3 Chiffrement LUKS]], [[M4 Updates A-B]], [[M5 Micro-Windows]], [[M7 Bibliothèque partagée]]). Elles demandent toutes Secure Boot et un vrai TPM (la Victus a un TPM 2.0).
