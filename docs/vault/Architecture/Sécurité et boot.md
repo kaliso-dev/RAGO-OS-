@@ -19,7 +19,11 @@ Retour à [[Architecture]]. Modules : [[M3 Chiffrement LUKS]], [[M0 Noyau scx_ra
 - **Clé MOK** « CN=Rago OS Secure Boot MOK (machine) » (SHA1 `18:35:1c:3f:…:f9:94`), dans `/etc/rago/secureboot/` de la Victus, jamais dans le dépôt. Elle est inscrite, et `mokutil --list-new` est vide.
 - **Les autres entrées UEFI sont intactes** : Boot0001 « Windows EFI Boot Manager » (sur `nvme0n1`), Boot0003 / Boot0004 (systemd-boot direct, sans shim). Pas de `BootNext`.
 - **Avec Secure Boot actif, le firmware HP refuse le shim** (écran bleu « authentication failed », constaté par Sofiene). Le BIOS n'a pas d'option « MS UEFI CA » (l'autorité Microsoft des tiers). **Secure Boot est désactivé** pour le diagnostic (`mokutil --sb-state` : « SecureBoot disabled »).
-- **Décision : option A** ([[Décisions]]) : un shim plus récent par AUR `shim-signed-bin`, avec « Rago OS » par défaut.
+- **Option A retenue le 12/12** ([[Décisions]]) : shim-signed-bin (shim signé Microsoft) + MOK, Rago OS par défaut.
+  - Le shim installé le 12/12 (Fedora 16.1-7) porte deux signatures, Microsoft Corporation UEFI CA 2011 et Microsoft UEFI CA 2023.
+  - Les deux autorités sont dans la db du firmware (`mokutil --db`, 12/12).
+  - La cause du refus du 16/12 reste donc à trouver ([[Questions ouvertes]]).
+  - Suite prévue dans l'option A : un shim plus récent du même paquet AUR.
   - Avant toute installation, **étape B (diagnostic), pas finie** : `makepkg` sans installer, trouver l'autorité Microsoft du shim (UEFI CA 2011 ou 2023), comparer avec la db HP, lue en lecture seule.
 - Lockdown `[none]` sur le vrai noyau Rago (Secure Boot inactif). L'hibernation avec Secure Boot actif reste à vérifier ([[Questions ouvertes]]).
 

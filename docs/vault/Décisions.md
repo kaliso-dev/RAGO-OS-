@@ -38,15 +38,28 @@ Chaque décision de Sofiene, datée. Retour à [[Projet]]. La plus récente prim
   - pas de redémarrage, et aucune modification EFI / BIOS / MOK sans sa demande.
   - Voir [[Prérequis matériel]] et [[Reprendre le projet]].
 
-- **16/12 — Veille masquée pendant les tests.** Demande transmise par le chef : `systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target` « pendant toute la durée du test », à défaire au nettoyage final (`unmask`). Raison : capot fermé = veille = arrêt sale du SSD externe. Effet de bord constaté le 18/12, voir [[Questions ouvertes]].
-
-- **Entre le 16 et le 18/12 — Secure Boot : option A.** Le firmware HP refuse le shim Fedora 16.1. Décision : prendre un shim plus récent par le paquet AUR `shim-signed-bin`, avec « Rago OS » par défaut au démarrage. Rapportée par le chef le 18/12 ; la date et les mots exacts de Sofiene sont à confirmer ([[Questions ouvertes]]).
-  - D'abord l'étape B, un diagnostic sans rien installer : `makepkg`, quelle autorité Microsoft (2011 ou 2023), comparaison avec la db HP.
+- **12/12 — Secure Boot : option A.** Option A retenue : shim-signed-bin (shim signé Microsoft) + MOK, Rago OS par défaut.
+  - Mots transmis par Sofiene le 12/12/2026 à 20:39 : « Décision du chef : option A, et Rago OS par défaut. » La date vient de l'historique du fil de Claude, comme le chef l'a demandé le 18/12.
+  - Appliquée le soir même :
+    - `shim-signed-bin` d'AUR installé à 20:41 ;
+    - `bootloader` et l'entrée Boot0005 « Rago OS » à 20:42.
+  - `shimx64.efi` (Fedora 16.1-7) porte deux signatures, Microsoft Corporation UEFI CA 2011 et Microsoft UEFI CA 2023. Les deux autorités sont dans la db du firmware (`mokutil --db`, 12/12).
+  - « Rago OS par défaut » est vérifié le 18/12 : Boot0005 est en tête de l'ordre et `BootCurrent` vaut 0005.
+  - Le 16/12, avec Secure Boot actif, le firmware HP refuse pourtant ce shim (« authentication failed »). La suite reste dans l'option A, d'après le résumé du chef du 18/12 :
+    - l'étape B, un diagnostic sans rien installer (`makepkg`, quelle autorité Microsoft, comparaison avec la db HP) ;
+    - puis un shim plus récent du même paquet.
   - Voir [[Sécurité et boot]].
+
+- **16/12 — Veille masquée pendant les tests.** Demande transmise par le chef : `systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target` « pendant toute la durée du test », à défaire au nettoyage final (`unmask`). Raison : capot fermé = veille = arrêt sale du SSD externe. Effet de bord constaté le 18/12 : la boucle de logind, réglée le même jour (voir plus bas).
 
 - **18/12 — Remettre le vault à jour pour reprendre le projet sur Claude Desktop.** Mots de Sofiene : « analyse exactement ce qui est fait ou pas mets à jours le vault correctement donc tout se qu'on a fait et ou on en est pour que je puisse reprendre le projet sur claude desktop ».
   - Interdits pour cette tâche : l'EFI / l'ESP, la MOK, le BIOS, `nvme0n1`, toute installation, tout fichier hors de `docs/vault/` ; ne pas fusionner la PR.
   - Voir [[Reprendre le projet]].
+
+- **18/12 — Le chef tranche les questions techniques.** Message du chef pour Sofiene : « Sofiene ne peut pas répondre aux questions techniques, je tranche. »
+
+- **18/12 — Boucle de logind : le capot est ignoré pendant les tests (option b).** Mots du chef : « applique l'option b. Mets HandleLidSwitch=ignore (et HandleLidSwitchExternalPower=ignore) dans un drop-in /etc/systemd/logind.conf.d/, redémarre systemd-logind, vérifie que la boucle s'arrête (CPU de logind ≈ 0) et réduis le journal (journalctl --vacuum-size=200M). Note-le comme réglage temporaire, à annuler au nettoyage final avec le démasquage de la veille. »
+  - Fait le 18/12 vers 18:05. Détail et contrôles dans [[État actuel]].
 
 ## Choix techniques de Claude (M0, 12/11) — à valider par Sofiene
 Ce ne sont pas des décisions de Sofiene : choix d'implémentation faits pendant M0, modifiables.
