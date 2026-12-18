@@ -41,7 +41,7 @@ Pour repartir vite : [[Reprendre le projet]]. Voir aussi [[Prochaines étapes]],
 | Modèle économique | freemium (base gratuite + Rago Pro ~30-40 € une fois), Console premium plus tard | À DÉCIDER ([[Monétisation]]) |
 
 ## Machine de test (résumé)
-- VictusHP (Victus by HP Laptop 16-e0xxx) : Ryzen 5 5600H, iGPU AMD + **NVIDIA RTX 3060 Mobile**, BIOS AMI F.18 (selon la DMI).
+- VictusHP (Victus by HP Laptop 16-e0xxx) : Ryzen 5 5600H, iGPU AMD + **NVIDIA RTX 3060 Mobile**, BIOS AMI F.18 du 25/07/2023 (vérifié par `dmidecode` le 18/12).
 - Arch Linux sur le SSD KIOXIA 256 Go branché en USB (`sda`). `sda1` = ESP (UUID `B079-AA8B`, montée sur `/boot`), `sda2` = ext4 (`/`).
 - `nvme0n1` = le Windows de Sofiene : **jamais touché**.
 - Hôte `RAGO-TEST`, IP 192.168.1.180, utilisateur `rago`, sshd actif. Pilotée en SSH depuis le MacBook.
@@ -65,7 +65,7 @@ Pour repartir vite : [[Reprendre le projet]]. Voir aussi [[Prochaines étapes]],
   - **other = rt sous scx_rago**.
   - Tableaux complets dans [[M0 Noyau scx_rago]].
 - **Pas fait** :
-  - Secure Boot actif (option A décidée, étape B de diagnostic pas finie) ;
+  - Secure Boot actif (option A retenue le 12/12, étape B de diagnostic pas finie) ;
   - mesure d'Arch sans scx_rago avec le même protocole et le même état thermique ;
   - test du routage (ce CPU est symétrique : ni X3D ni hybride).
 - **Le script `kernel/tests/m0_hardware_test.sh` répond FAIL (4) le 16/12 à 00:00.** Les 4 échecs :
@@ -74,14 +74,23 @@ Pour repartir vite : [[Reprendre le projet]]. Voir aussi [[Prochaines étapes]],
   - cyclictest rt et other « pas meilleurs » que la référence Arch, alors que les écarts sont minimes (max 3107 contre 3111 µs, moyenne entière 4 contre 3). Le critère est trop bruité.
 
 ## Problèmes connus (Victus)
-- **Écran gris à la connexion** (démarrage du 16/12, 11:26) : kwin « Modeset failed », amdgpu « Pageflip timed out ». C'est un risque pour [[M2 Couche Proton]] et gamescope. Pas encore diagnostiqué.
+- **Écran gris à la connexion** (démarrage du 16/12, 11:26) : kwin « Modeset failed », amdgpu « Pageflip timed out ». C'est un risque pour [[M2 Couche Proton]] et gamescope. Pas encore diagnostiqué. Les journaux de ce démarrage sont perdus (rotation, voir plus bas) : il faudra reproduire le problème.
 - **Fermer le capot = arrêt sale.** Le 16/12 à 08:35, « Lid closed » a mis la machine en veille, et elle ne s'est jamais réveillée proprement : le journal s'arrête à « PM: suspend entry ».
   - Contournement pendant les mesures : `sleep`, `suspend`, `hibernate` et `hybrid-sleep.target` masqués, et mesures lancées sous `systemd-inhibit`.
-- **Effet de bord du masquage, constaté le 18/12.** Capot fermé et hors verrou de mesure, `systemd-logind` boucle sur « Suspending… / suspend.target is masked » :
-  - environ 1 cœur occupé en continu (39 h de CPU sur 52 h de marche) ;
-  - journal à 3,9 Go, sous le plafond de journald ;
+- **Boucle de `systemd-logind`, effet de bord du masquage : arrêtée le 18/12 à 18:04.** Capot fermé et hors verrou de mesure, logind bouclait sur « Suspending… / suspend.target is masked » :
+  - environ 1 cœur occupé en continu (39 h de CPU sur 52 h de marche) ; 45 144 lignes de journal par minute le 18/12 à 18:03 ;
+  - journal à 4 Go ;
   - début exact inconnu (le journal a tourné). Probablement depuis la fin du verrou de la mesure 3 (16/12, vers 17:26).
-  - Ni démasquer ni changer logind sans accord : démasquer avec le capot fermé relancerait la veille qui a planté le 16/12. Voir [[Questions ouvertes]].
+  - **Réglage TEMPORAIRE** (décision du chef, 18/12, [[Décisions]]) : fichier `/etc/systemd/logind.conf.d/90-rago-test-capot-ignore.conf` avec `HandleLidSwitch=ignore` et `HandleLidSwitchExternalPower=ignore`, puis `systemctl restart systemd-logind`. Il s'annule au nettoyage final, avec le démasquage de la veille (voir plus bas).
+  - **Contrôle** à 18:05 :
+    - logind à 0,03 % d'un cœur sur 30 s ;
+    - plus aucune ligne de logind dans le journal ;
+    - capot toujours fermé.
+  - Capot fermé, la machine reste maintenant allumée : il n'y a plus de tentative de veille.
+  - Chaque redémarrage de logind a ouvert un nouvel écran de connexion plasmalogin : `c2`, qui a été retiré, puis `c3` sur tty3, à côté de `c1` sur tty1. La session SSH n'a pas été coupée.
+  - **Journal réduit** le 18/12 à 18:05 (`journalctl --vacuum-size=200M`) : de 4 Go à 164 Mo.
+    - Les journaux système du 16/12, dont ceux de l'écran gris, avaient déjà disparu par rotation : la plus ancienne ligne système restante datait du 18/12 à 14:59.
+    - Les 731 lignes plus anciennes qui restaient (journaux utilisateur) sont copiées dans `~/journal-avant-vacuum-20261218/` sur la Victus.
 - **hwlatdetect a besoin d'un espace de montage privé** (`unshare -m`, avec tracefs monté sur `/sys/kernel/debug/tracing`). En cause, `CONFIG_TRACEFS_AUTOMOUNT_DEPRECATED` n'est pas activé dans le noyau Rago.
 
 ## À committer / corriger (rien n'est poussé)
@@ -101,16 +110,16 @@ Pour repartir vite : [[Reprendre le projet]]. Voir aussi [[Prochaines étapes]],
 - Tout cela se fera par PR, avec l'accord de Sofiene.
 
 ## Nettoyage à faire à la fin des tests
-- Démasquer `sleep`, `suspend`, `hibernate` et `hybrid-sleep.target`.
+- Démasquer `sleep`, `suspend`, `hibernate` et `hybrid-sleep.target`, **capot ouvert**. **Dans le même temps**, supprimer le réglage temporaire `/etc/systemd/logind.conf.d/90-rago-test-capot-ignore.conf` (18/12), puis `systemctl restart systemd-logind`.
+- Supprimer `~/journal-avant-vacuum-20261218/` sur la Victus s'il ne sert plus.
 - Supprimer `/tmp/rago-m0` sur le Mac et `~/aur/shim-check` sur la Victus.
 - Arrêter `caffeinate` sur le Mac.
 - Sofiene coupe sshd et change le mot de passe de `rago`.
 
 ## Ce qui attend Sofiene
 1. **Secure Boot, option A** ([[Décisions]]) : finir l'étape B (diagnostic), puis installer le shim plus récent, réactiver Secure Boot et relancer le test de M0. Détail dans [[Prochaines étapes]].
-2. Décider quoi faire de la boucle de logind et du masquage de la veille (voir plus haut).
-3. « fusionne » sur la PR #9 (M7), puis lancer M6 avec Claude (module dur). La PR #9 touche les mêmes notes du vault que cette mise à jour : elle sera à remettre à jour avant sa fusion.
-4. Accord pour la PR des correctifs de scripts et de `sources.lock` (section « À committer »).
+2. « fusionne » sur la PR #9 (M7), puis lancer M6 avec Claude (module dur). La PR #9 touche les mêmes notes du vault que cette mise à jour : elle sera à remettre à jour avant sa fusion.
+3. Accord pour la PR des correctifs de scripts et de `sources.lock` (section « À committer »).
 
 ## Comment tester les modules suivants sur la Victus
 - **Seulement sur le SSD de test**, jamais sur `nvme0n1`.

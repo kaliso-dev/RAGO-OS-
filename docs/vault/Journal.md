@@ -49,3 +49,11 @@ Une ligne datée par événement marquant. Retour à [[Projet]].
   - Constaté : `systemd-logind` boucle sur la mise en veille refusée (capot fermé, cibles masquées).
   - Sofiene demande : « analyse exactement ce qui est fait ou pas mets à jours le vault correctement donc tout se qu'on a fait et ou on en est pour que je puisse reprendre le projet sur claude desktop ».
   - Vault mis à jour sur la branche `claude/vault-etat-18-12`, avec la nouvelle note [[Reprendre le projet]].
+- **18/12/2026 (soir)** — Le chef tranche à la place de Sofiene, qui ne peut pas répondre aux questions techniques ([[Décisions]]) :
+  - **Boucle de logind** :
+    - fichier `90-rago-test-capot-ignore.conf` posé (capot ignoré, réglage temporaire) ;
+    - un premier redémarrage de logind à 18:04:19 est resté sans effet : Claude avait écrit le fichier vide par erreur. Fichier corrigé, logind redémarré à 18:04:35 ;
+    - boucle arrêtée ;
+    - journal réduit de 4 Go à 164 Mo à 18:05.
+  - **BIOS** vérifié par `dmidecode` : AMI F.18 du 25/07/2023. Le vault était juste.
+  - **Option A du Secure Boot** datée du 12/12 (historique du fil de Claude) et reformulée : « Option A retenue : shim-signed-bin (shim signé Microsoft) + MOK, Rago OS par défaut ».

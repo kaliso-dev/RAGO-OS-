@@ -38,6 +38,6 @@ Retour à [[Projet]]. Voir [[État actuel]] et [[Reprendre le projet]].
 - [[M7 Bibliothèque partagée]] : codé, PR #9 ouverte.
 
 ## Le nettoyage reste à faire à la fin des tests
-Liste dans [[État actuel]] : démasquer la veille, supprimer les fichiers temporaires, arrêter `caffeinate` ; Sofiene coupe sshd et change le mot de passe.
+Liste dans [[État actuel]] : démasquer la veille et retirer le réglage temporaire de logind (capot ignoré, 18/12), supprimer les fichiers temporaires, arrêter `caffeinate` ; Sofiene coupe sshd et change le mot de passe.
 
 Les modules durs (R&D réelle, prévoir du débogage matériel) : [[M0 Noyau scx_rago]], [[M5 Micro-Windows]], [[M6 Fast OS Switch]].
