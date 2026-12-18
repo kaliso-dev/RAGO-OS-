@@ -1,7 +1,7 @@
 ---
 type: règle
 tags: [décisions]
-maj: 2026-11-14
+maj: 2026-12-18
 ---
 # Décisions
 
@@ -30,6 +30,23 @@ Chaque décision de Sofiene, datée. Retour à [[Projet]]. La plus récente prim
 - **14/11 — Windows Update du micro-Windows : pas de mise à jour en ligne, correctifs à la construction.** Avant la fusion de M5 : « Windows Update : DÉCIDÉ. Pas de mise à jour en ligne au runtime (wuauserv + NoAutoUpdate), on GARDE UsoSvc + le réparateur WU (guide IoT Microsoft), et on patche au build via -UpdatePath. EXIGENCE ajoutée sur M13 et M4 : passer les cumulatifs courants via -UpdatePath à chaque reconstruction de l'image. » Remplace la coupure de `UsoSvc` et `WaaSMedicSvc` faite d'abord par M5. Voir [[M5 Micro-Windows]], [[M13 Build ISO]], [[M4 Updates A-B]].
 
 - **14/11 — Hibernation du micro-Windows : coupée par défaut.** « Hibernation micro-Windows : DÉCIDÉ off par défaut » ; « Le micro-Windows est sans état (cold boot + shutdown /r pour revenir), il n'hiberne jamais lui-même ; l'hibernation du switch est celle de Linux (M6). hiberfil.sys = ~40 % de la RAM sur le disque, gaspillés pour rien » ; « Le « resume-from-hibernate Windows » devient un arbitrage disque/vitesse à étudier en M8, pas le défaut. » Remplace « Hibernation conservée (le switch M6 s'en sert) » de la demande de M5. Voir [[M5 Micro-Windows]], [[M6 Fast OS Switch]], [[M8 Optimisation switch]].
+
+- **Décembre (avant le 12/12 ; date exacte à confirmer) — Machine de test : la VictusHP de Sofiene, avec Arch sur un SSD externe.** Consignes de Sofiene pour le test, transmises par le chef :
+  - « nvme0n1 476.9G = le WINDOWS de Sofiene. NE JAMAIS Y TOUCHER : ni écriture, ni montage, ni formatage, ni bootloader » ;
+  - « Pour installer un paquet : uniquement pacman -S --needed, jamais -Sy seul ni -Syu » ;
+  - ne rien modifier ni pousser sans sa demande explicite ;
+  - pas de redémarrage, et aucune modification EFI / BIOS / MOK sans sa demande.
+  - Voir [[Prérequis matériel]] et [[Reprendre le projet]].
+
+- **16/12 — Veille masquée pendant les tests.** Demande transmise par le chef : `systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target` « pendant toute la durée du test », à défaire au nettoyage final (`unmask`). Raison : capot fermé = veille = arrêt sale du SSD externe. Effet de bord constaté le 18/12, voir [[Questions ouvertes]].
+
+- **Entre le 16 et le 18/12 — Secure Boot : option A.** Le firmware HP refuse le shim Fedora 16.1. Décision : prendre un shim plus récent par le paquet AUR `shim-signed-bin`, avec « Rago OS » par défaut au démarrage. Rapportée par le chef le 18/12 ; la date et les mots exacts de Sofiene sont à confirmer ([[Questions ouvertes]]).
+  - D'abord l'étape B, un diagnostic sans rien installer : `makepkg`, quelle autorité Microsoft (2011 ou 2023), comparaison avec la db HP.
+  - Voir [[Sécurité et boot]].
+
+- **18/12 — Remettre le vault à jour pour reprendre le projet sur Claude Desktop.** Mots de Sofiene : « analyse exactement ce qui est fait ou pas mets à jours le vault correctement donc tout se qu'on a fait et ou on en est pour que je puisse reprendre le projet sur claude desktop ».
+  - Interdits pour cette tâche : l'EFI / l'ESP, la MOK, le BIOS, `nvme0n1`, toute installation, tout fichier hors de `docs/vault/` ; ne pas fusionner la PR.
+  - Voir [[Reprendre le projet]].
 
 ## Choix techniques de Claude (M0, 12/11) — à valider par Sofiene
 Ce ne sont pas des décisions de Sofiene : choix d'implémentation faits pendant M0, modifiables.
@@ -130,6 +147,18 @@ Ce ne sont pas des décisions de Sofiene : choix d'implémentation faits pendant
 - **Requêtes prises dans la session du joueur** (pas par SYSTEM) : les clients tournent sous son compte ; fenêtre « Rago - bibliothèque » ouverte par le shell, fermée seule quand plus rien n'est en cours ; abandon par le menu `[B]`. Délai maximal d'une requête : 48 h (`agent.json`).
 - **Linux n'écrit dans RAGO-LIB que `.rago\`** (arborescence, jamais les dossiers des jeux) ; montage `noatime`, `windows_names`, `nosuid,nodev,noexec`, propriétaire root.
 - **Après la relecture indépendante (14/11)** : « monté » se juge au périphérique (ouverture exclusive refusée = encore tenu, quel que soit l'espace de noms) ; verrou `flock` partagé par `mount` et le garde ; lecture du journal NTFS plus stricte que ntfs-3g (une page CHKD n'importe où, une version autre que 1.1 / 2.0 ou un en-tête incohérent = lecture seule). Côté Windows : verrou `Global\RagoLibraryVolume` + marque d'arrêt entre `-Boot` et `-Shutdown` ; volume « sale » réparé par `Repair-Volume -OfflineScanAndFix` avant toute écriture, sinon laissé hors ligne ; **SYSTEM ne lit ni n'écrit rien dans RAGO-LIB sauf les droits de la racine** (finalisation et arborescence dans la session du joueur) ; une seule lettre `L:` ; signataire des installateurs comparé en entier (CN). Délai d'une requête compté dans Windows seulement ; client rouvert une fois par session pour une installation reprise.
+
+## Choix techniques de Claude (test matériel de M0, 16/12) — à valider par Sofiene
+- **Mesure « fiable »** (≈ 36 min), à la place du critère de `m0_hardware_test.sh` (2 × 60 s, max et moyenne entière) :
+  1. `hwlatdetect` 5 min, seuil 50 µs, sans charge ;
+  2. puis 3 paires rt / other de 5 min chacune sous la charge `fake_game -t 12 -s 100000 -n bg` (compilé depuis `kernel/tests/fake_game.c`).
+  - cyclictest `-m -q -D 300s -i 1000 -d 0 -t 12 -a` :
+    - rt : `-p 90` (SCHED_FIFO) ;
+    - other : par `rago-sched-hint -q run --confine off -- cyclictest … --policy=other -p 0`, la commande du script.
+  - Histogrammes au µs (`--histogram=10000 --histofall=10000`), qui donnent la moyenne exacte, p99, p99.9, max et le nombre de réveils > 1 ms.
+  - scx_rago est vérifié avant et après chaque passe ; s'il manque, la mesure s'arrête.
+- **Où vivent les scripts** : `runner.sh` et `analyse.py` sont copiés dans chaque dossier `~/m0-mesure-*/` de la Victus, pas dans le dépôt. À verser dans `kernel/tests/` par PR, avec accord.
+- **hwlatdetect dans un espace de montage privé** (`unshare -m`, tracefs monté sur `/sys/kernel/debug/tracing`), parce que le noyau Rago n'active pas `CONFIG_TRACEFS_AUTOMOUNT_DEPRECATED`.
 
 ## Abandonné
 - **VM gaming (passthrough/Looking Glass)** — 12/11, remplacé par le Fast OS Switch. Ne pas relancer.

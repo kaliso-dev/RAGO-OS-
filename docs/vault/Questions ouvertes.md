@@ -1,7 +1,7 @@
 ---
 type: pilotage
 tags: [pilotage, questions]
-maj: 2026-11-14
+maj: 2026-12-18
 ---
 # Questions ouvertes
 
@@ -9,18 +9,25 @@ Retour à [[Projet]]. Règle : en cas de doute, ne jamais deviner — écrire la
 
 | Question | Statut |
 |---|---|
-| Machine de test : portable seul, ou SSD externe / petit PC dédié ? | À DÉCIDER ([[Prérequis matériel]]) |
+| Secure Boot, option A : date exacte de la décision et mots de Sofiene (rapportée par le chef le 18/12 : « shim plus récent via AUR shim-signed-bin, Rago OS par défaut ») | À VÉRIFIER ([[Décisions]])
+| BIOS de la Victus : la DMI dit **AMI**, version F.18 du 25/07/2023 (`/sys/class/dmi/id`), alors qu'on parlait d'un BIOS « HP Insyde » | À VÉRIFIER ([[Prérequis matériel]])
+| Masquage de la veille pendant les tests : avec le capot fermé et hors verrou `systemd-inhibit`, `systemd-logind` boucle sur « Suspending… / suspend.target is masked » (environ 1 cœur, journal à 3,9 Go ; constaté le 18/12, probablement depuis le 16/12 vers 17:26). Que faire : réglage logind `HandleLidSwitch=ignore` pendant les tests au lieu du masquage, ou démasquer capot ouvert ? Démasquer capot fermé relancerait la veille qui a planté le 16/12 | À DÉCIDER ([[État actuel]])
+| Arrêt sale après la veille du 16/12 à 08:35 : le SSD externe en USB décroche-t-il à la reprise ? Invérifiable, le journal est sur ce disque et s'arrête à « PM: suspend entry ». Compte pour le [[Fast OS Switch]] (hibernation et reprise) | À VÉRIFIER ([[Prérequis matériel]], [[M6 Fast OS Switch]])
+| Pics de 2 à 3,3 ms (environ 200 à 240 par passe de 5 min, sur tous les threads, en rt comme en other) : hwlatdetect sans charge = 0, et la référence Arch a les mêmes maxima. Leur source sur la Victus (GPU amdgpu / nouveau, SSD USB, Wi-Fi, firmware ACPI) ? Ils peuvent toucher le 1 % low des jeux | À VÉRIFIER ([[M0 Noyau scx_rago]], [[M1 Tuning hôte]])
+| Température et latence : moyenne 5,1 µs dans la série à 66–68 °C sous charge (16/12, 12:19), contre 4,2 µs dans les séries à 100 °C, avec le même profil `balanced`. Pourquoi ? Ne comparer qu'à état thermique égal | À VÉRIFIER ([[M0 Noyau scx_rago]])
+| Comparaison avec Arch sans scx_rago, même protocole : pas faite. Le noyau d'Arch est 7.3.8 et celui de Rago 6.18.13, donc la comparaison mêle noyau et ordonnanceur. Mesurer aussi le noyau Rago avec scx_rago arrêté (EEVDF + BORE) ? `runner.sh` s'arrête sans scx_rago : il faut une variante | À DÉCIDER ([[M0 Noyau scx_rago]])
+| Build 1 du 12/12 en échec (options obligatoires, dont `HIBERNATION`, absentes après `localmodconfig`) : comment a-t-il été réglé avant le build 2 ? `kernel/config/` n'a pas changé sur la Victus | À VÉRIFIER ([[M0 Noyau scx_rago]])
+| Écran gris à la connexion (démarrage du 16/12 à 11:26 : kwin « Modeset failed », amdgpu « Pageflip timed out ») : cause à trouver avant de tester [[M2 Couche Proton]] et gamescope | À VÉRIFIER ([[M2 Couche Proton]])
+| GPU hybride de la Victus : iGPU AMD + NVIDIA RTX 3060 Mobile avec `nouveau` (aucun pilote propriétaire). Quel pilote pour les tests de [[M2 Couche Proton]] et [[M9 GPU]] ? Le module NVIDIA en DKMS devra être signé MOK | À DÉCIDER ([[M9 GPU]], [[Sécurité et boot]])
 | Modèle de prix exact et moment du passage au payant | À DÉCIDER ([[Monétisation]]) |
 | Nom public / marque / charte graphique de Rago OS | À DÉCIDER |
 | Un ou deux NVMe sur la machine cible (change le partitionnement) | À VÉRIFIER ([[M12 Installateur]]) |
-| Épingler les sources du noyau : version 6.18.x exacte + commits CachyOS (`kernel/patches/sources.lock` est en `PENDING`, `build_rago_kernel.sh lock`) — impossible depuis l'environnement de Claude (kernel.org et GitHub bloqués) | À VÉRIFIER ([[M0 Noyau scx_rago]]) |
-| Le patchset CachyOS 6.18 fournit-il `CONFIG_X86_64_VERSION` ? (sinon le script passe par `-march=x86-64-vN`) | À VÉRIFIER ([[M0 Noyau scx_rago]]) |
-| `shim-signed` disponible sur la base Rago (Arch : AUR) pour la chaîne shim → systemd-boot → UKI ? Sinon inscrire la clé dans la db UEFI (ce que fait la VM de M4) ; la chaîne shim n'est testée nulle part | À VÉRIFIER ([[Sécurité et boot]], [[M4 Updates A-B]]) |
-| Seuils du test matériel M0 (X3D ≥ 95 %, hybride ≥ 80 %, rendu ≥ 95 %, cyclictest ≤ référence) à confirmer sur la vraie machine | À VÉRIFIER ([[M0 Noyau scx_rago]]) |
+| Sources du noyau épinglées **sur la Victus seulement** : `kernel/patches/sources.lock` en 6.18.13, avec les commits CachyOS `505aef2086e5…` (patchs) et `39737576a250…` (config `linux-cachyos-lts`) ; pas commité. Pourquoi 6.18.13 plutôt qu'une 6.18 plus récente (le patchset CachyOS de ce commit vise-t-il exactement 6.18.13) ? À committer par PR avec le patch local, sur accord de Sofiene | À VÉRIFIER ([[M0 Noyau scx_rago]])
+| Chaîne shim → systemd-boot → noyau en place sur la Victus (paquet AUR `shim-signed-bin` 16.1+fedora+7-1). Avec Secure Boot actif, le firmware HP refuse ce shim (« authentication failed »), et le BIOS n'a pas d'option « MS UEFI CA ». Hypothèse : la db HP ne contient pas l'autorité Microsoft qui a signé ce shim (UEFI CA 2011 ou 2023). Étape B (diagnostic) : `makepkg` du shim plus récent sans l'installer, lire l'autorité, lire la db HP en lecture seule, comparer | À VÉRIFIER ([[Sécurité et boot]], [[M0 Noyau scx_rago]])
+| Critère cyclictest de `m0_hardware_test.sh` (2 × 60 s, max et moyenne entière contre la référence) : trop bruité. Le 16/12 il répond FAIL pour 3107 contre 3111 µs et une moyenne de 4 contre 3. Remplacer par la mesure fiable (histogramme : moyenne, p99, p99.9, nombre > 1 ms, à état thermique égal) ? Les seuils de routage (X3D ≥ 95 %, hybride ≥ 80 %, rendu ≥ 95 %) ne se vérifient pas sur la Victus (Ryzen 5 5600H symétrique) | À DÉCIDER ([[M0 Noyau scx_rago]])
 | C-states par défaut de M1 : `deep` (choix de Claude) ou `shallow` (latency-performance) ? À trancher avec `m1_frametime_compare.sh` sur la vraie machine | À DÉCIDER ([[M1 Tuning hôte]]) |
 | Base Rago (Arch) : tuned ≥ 2.23 (profils dans `/etc/tuned/profiles`), paquets `tuned`, `irqbalance`, `zram-generator` présents ? Testé seulement sur Ubuntu 24.04 (tuned 2.21) en VM | À VÉRIFIER ([[M1 Tuning hôte]]) |
 | Gouverneur `performance` réellement appliqué par tuned avec amd-pstate / intel_pstate actif (pas de cpufreq en VM) | À VÉRIFIER ([[M1 Tuning hôte]]) |
-| Processeur de la machine de test (X3D, Intel hybride ou symétrique) : décide quel routage M0 peut être vérifié | À VÉRIFIER ([[Prérequis matériel]]) |
 | Valeurs des 5 profils communautaires (THP always pour Cyberpunk, C-states shallow pour CS2, perf pour Fortnite…) : à mesurer (1 % low) avant `verified = true` | À VÉRIFIER ([[M14 Profils par jeu]]) |
 | gamemode (M2) change aussi le gouverneur au lancement : choix de Claude (13/11) = gamemode n'y touche plus (règle polkit + `gamemode.ini`), rago-profiled reste seul maître ; à valider | À DÉCIDER ([[M2 Couche Proton]], [[M14 Profils par jeu]]) |
 | Épingler Proton-GE et Heroic (`host/proton/sources.lock` est en `PENDING`, `host/setup_proton_layer.sh lock`) — impossible depuis l'environnement de Claude (GitHub bloqué) | À VÉRIFIER ([[M2 Couche Proton]]) |

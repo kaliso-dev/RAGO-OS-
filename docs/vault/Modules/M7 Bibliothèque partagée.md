@@ -1,12 +1,12 @@
 ---
 type: module
 tags: [module, phase-B]
-maj: 2026-11-14
+maj: 2026-12-18
 statut: EN COURS
 ---
 # M7 Bibliothèque partagée
 
-> Phase B. Statut : **EN COURS** — code écrit le 14/11 sur la branche `claude/m7-bibliotheque-partagee` (une seule PR vers `main`, à relire par Sofiene), puis corrigé après une relecture indépendante (même jour, voir plus bas). Côté Linux testé en conteneur et en VM qemu (vrai pilote ntfs3) ; côté Windows **jamais exécuté (Windows, conteneur Linux)**, validé seulement par lecture ; **jamais testé sur matériel**. Retour à [[Projet]], carte [[Architecture]].
+> Phase B. Statut : **EN COURS** — code écrit le 14/11 sur la branche `claude/m7-bibliotheque-partagee`, puis corrigé après une relecture indépendante (même jour, voir plus bas). **PR #9 ouverte vers `main`, pas fusionnée** : elle attend « fusionne » de Sofiene (vérifié sur GitHub le 18/12 ; branche remise à jour sur `main` le 18/12, après la fusion de la PR #11). Côté Linux testé en conteneur et en VM qemu (vrai pilote ntfs3) ; côté Windows **jamais exécuté (Windows, conteneur Linux)**, validé seulement par lecture ; **jamais testé sur matériel**. Retour à [[Projet]], carte [[Architecture]].
 
 **Objectif.** Installer et gérer ses jeux Windows depuis Rago ; le micro-Windows ([[M5 Micro-Windows]]) les lance à vitesse native. Clients **officiels** seulement (Steam, Epic Games Launcher, Riot Client), pas de VM, aucun masquage, pas de Microsoft Store / Game Pass (Store retiré par M5). BYOL inchangé.
 

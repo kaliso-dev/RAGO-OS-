@@ -1,7 +1,7 @@
 ---
 type: carte
 tags: [architecture]
-maj: 2026-11-14
+maj: 2026-12-18
 ---
 # Sécurité et boot
 
@@ -9,7 +9,19 @@ Retour à [[Architecture]]. Modules : [[M3 Chiffrement LUKS]], [[M0 Noyau scx_ra
 
 **Secure Boot** : exigé par l'anti-triche, donc **activé en global** sur la machine. Comme c'est global, le noyau Linux custom **doit être signé** (clé MOK : `openssl`/`sbsign`/`mokutil`, gratuit). Sinon le switch casse.
 
-**Chaîne signée Rago (M0, code écrit, jamais testé sur matériel)** : clé MOK propre à chaque machine, créée par `build_rago_kernel.sh mok-gen` dans `/etc/rago/secureboot/` (jamais dans le dépôt), inscrite par `mok-enroll` puis MokManager au redémarrage. Chaîne : firmware (clé Microsoft) → shim → systemd-boot signé MOK → noyau signé MOK (`sbsign`). Modules DKMS (NVIDIA) signés MOK. Sans shim, la clé devrait être dans la db UEFI.
+**Chaîne signée Rago (M0, code écrit ; testée sur matériel sauf Secure Boot actif, voir plus bas)** : clé MOK propre à chaque machine, créée par `build_rago_kernel.sh mok-gen` dans `/etc/rago/secureboot/` (jamais dans le dépôt), inscrite par `mok-enroll` puis MokManager au redémarrage. Chaîne : firmware (clé Microsoft) → shim → systemd-boot signé MOK → noyau signé MOK (`sbsign`). Modules DKMS (NVIDIA) signés MOK. Sans shim, la clé devrait être dans la db UEFI.
+
+**Sur la machine de test (VictusHP, du 12 au 18/12/2026 ; Secure Boot pas encore validé)** :
+- **Chaîne en place** (vérifiée par `efibootmgr -v`, `sbverify` et `mokutil` le 16/12) :
+  - Boot0005 « Rago OS », premier dans l'ordre de démarrage → `\EFI\rago\shimx64.efi` (shim Fedora 16.1, paquet AUR `shim-signed-bin 16.1+fedora+7-1`) ;
+  - → `\EFI\rago\grubx64.efi`, qui est systemd-boot signé MOK (shim charge ce nom) ;
+  - → `vmlinuz-linux-rago` signé MOK.
+- **Clé MOK** « CN=Rago OS Secure Boot MOK (machine) » (SHA1 `18:35:1c:3f:…:f9:94`), dans `/etc/rago/secureboot/` de la Victus, jamais dans le dépôt. Elle est inscrite, et `mokutil --list-new` est vide.
+- **Les autres entrées UEFI sont intactes** : Boot0001 « Windows EFI Boot Manager » (sur `nvme0n1`), Boot0003 / Boot0004 (systemd-boot direct, sans shim). Pas de `BootNext`.
+- **Avec Secure Boot actif, le firmware HP refuse le shim** (écran bleu « authentication failed », constaté par Sofiene). Le BIOS n'a pas d'option « MS UEFI CA » (l'autorité Microsoft des tiers). **Secure Boot est désactivé** pour le diagnostic (`mokutil --sb-state` : « SecureBoot disabled »).
+- **Décision : option A** ([[Décisions]]) : un shim plus récent par AUR `shim-signed-bin`, avec « Rago OS » par défaut.
+  - Avant toute installation, **étape B (diagnostic), pas finie** : `makepkg` sans installer, trouver l'autorité Microsoft du shim (UEFI CA 2011 ou 2023), comparer avec la db HP, lue en lecture seule.
+- Lockdown `[none]` sur le vrai noyau Rago (Secure Boot inactif). L'hibernation avec Secure Boot actif reste à vérifier ([[Questions ouvertes]]).
 
 **Chaîne avec [[M4 Updates A-B]] (code écrit le 13/11, testé en VM seulement, jamais sur matériel)** : firmware → shim → systemd-boot signé MOK → **UKI signée MOK par slot** (`EFI/Linux/rago-a.efi`, `rago-b.efi` : noyau + initramfs du slot + ligne de commande, faite par `ukify`, signée par `sbsign` avec la même clé MOK, aucune nouvelle clé). Éditeur de systemd-boot coupé (`editor no`). Le noyau nu n'est plus signé ni posé sur l'ESP. Prouvé en VM avec Secure Boot actif (clé MOK de test dans la db, sans shim) : une UKI modifiée d'un octet (`rd.shell=0` → `rd.shell=1`) est refusée au démarrage.
 

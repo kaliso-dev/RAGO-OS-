@@ -1,7 +1,7 @@
 ---
 type: pilotage
 tags: [journal]
-maj: 2026-11-14
+maj: 2026-12-18
 ---
 # Journal
 
@@ -21,3 +21,35 @@ Une ligne datée par événement marquant. Retour à [[Projet]].
 - **14/11/2026** — Sur demande de Sofiene, PR #8 ([[M5 Micro-Windows]]) vérifiée (seulement M5 + vault, fusionnable) et **fusionnée dans `main` en squash** ; `main` = M0 + M1 + M2 + M3 + M4 + M5 + M14 (fichiers de M5 et défaut `-Hibernation off` vérifiés). Branche neuve `claude/m7-bibliotheque-partagee` depuis `main`.
 - **14/11/2026** — [[M7 Bibliothèque partagée]] codé : côté Linux `rago-library` (montage **ntfs3** de RAGO-LIB, jamais ntfs-3g ni `force` ; écriture seulement si RAGO-COMM dit Windows éteint avec RAGO-LIB hors ligne ET si le volume est propre sur le disque — bit sale, `$LogFile` relu comme ntfs-3g —, sinon lecture seule ; requêtes install / launch Steam / Epic / Riot dans RAGO-COMM ; liste des jeux ; hibernation de Linux refusée tant qu'un NTFS est monté) ; côté Windows l'agent `C:\Rago\agent` (« running » avant la mise en ligne de RAGO-LIB sur `L:`, script d'arrêt de la stratégie locale : hors ligne confirmé par Windows puis « off » ; clients officiels aux installateurs vérifiés ; finalisation VC++ et métadonnées des clients), branché sur `rago-boot.ps1`, `rago-shell.ps1` (menu `[B]`) et la construction. Étude des clients (Valve, Epic, Riot : beaucoup de formats non publiés, notés avec leur source). Tests : 45 en conteneur, VM qemu 58/58 (vrai ntfs3, systemd 255 ; bit sale et journal « cache de Windows » recoupés avec ntfs3 et ntfscat), agent 33/33 et charge utile 23/23 en lecture statique. **Agent jamais exécuté (Windows, conteneur Linux), rien testé sur matériel.** Une seule PR vers `main`, à relire ; M6 pas commencé (avec Sofiene).
 - **14/11/2026** — Relecture indépendante de [[M7 Bibliothèque partagée]] (cinq relecteurs séparés, chaque défaut contre-vérifié) : 23 signalements, tous traités. Corrigé côté Linux : volume démonté ici mais encore ouvert ailleurs (espace de noms privé d'une mise à jour [[M4 Updates A-B]], démontage différé) vu comme démonté → contrôle du périphérique ; verrou entre `mount` et le garde d'hibernation ; journal NTFS lu plus strictement (CHKD, en-têtes, plages, attribut tronqué) ; `found: false` avec erreur refusé ; `partition.json` noté à chaque requête. Côté Windows : contrôle « hors ligne » qui ne reconnaissait jamais le vrai chemin du volume, volume « sale » jamais réparé (désormais `Repair-Volume` avant toute écriture), verrou démarrage / arrêt, reprise des installations après un redémarrage, délai compté dans Windows seulement, erreurs répétées, Riot fini seulement avec tous ses fichiers, une seule lettre `L:`, RAGO-LIB remise hors ligne quand l'agent ne s'en sert pas, **finalisation sortie de SYSTEM** (elle lisait des fichiers modifiables par les Utilisateurs : chemin d'élévation de droits), signataire comparé en entier. Tests : 58 en conteneur, VM qemu 66/66, agent 45/45, charge utile 23/23. Toujours rien d'exécuté côté Windows ni sur matériel. Cinq nouvelles questions ([[Questions ouvertes]]).
+- **14/11/2026** — PR #9 de [[M7 Bibliothèque partagée]] (branche `claude/m7-bibliotheque-partagee`) ouverte le même jour (constaté sur GitHub le 18/12) ; pas fusionnée, elle attend « fusionne ».
+- **26/11/2026** — PR #10 fusionnée : hook Rago Hub pour les fils cloud.
+  - Fichiers : `.claude/hooks/hub.py`, `.claude/hooks/rago-hub-report.py`, `.claude/settings.json`.
+  - Sans effet hors de Rago Hub.
+- **12/12/2026** — Début du test de [[M0 Noyau scx_rago]] sur la VictusHP : Arch sur un SSD KIOXIA externe en USB, `nvme0n1` (Windows) jamais touché ; détail dans [[Prérequis matériel]].
+  - Outils installés : base-devel, rt-tests, mokutil, sbsigntools, puis la chaîne Clang / LLVM 23, Rust, pahole et rsync. Un `pacman -Syu --needed …` a été lancé à 17:35 ; depuis, la règle est `pacman -S --needed` uniquement.
+  - Référence cyclictest prise sur le noyau d'Arch 7.3.8 : `/root/m0-baseline.txt` (2 × 60 s ; rt max 3111 / moyenne 3 µs, other 3194 / 3).
+  - Sources épinglées : 6.18.13 et commits CachyOS (`sources.lock`, non commité).
+  - **Builds** :
+    - build 1 en échec : options obligatoires, dont `HIBERNATION`, absentes après `localmodconfig` ;
+    - build 2 en échec : `ld.lld: Unexpected run-time relocations`, corrigé par le patch local « x86/boot/compressed: Disable jump tables », non commité ;
+    - build 3 : le noyau se construit, mais le paquet échoue faute de `rsync` ;
+    - build 4 : paquet `linux-rago 6.18.13_rago-2` ;
+    - build 5 : scx_rago.
+  - `install` (noyau et systemd-boot signés MOK), `scx-install`, shim AUR `shim-signed-bin 16.1+fedora+7-1` (20:41), puis `bootloader` : chaîne shim → systemd-boot dans `\EFI\rago\` et entrée UEFI Boot0005 « Rago OS » (20:42).
+- **16/12/2026** — Suite du test de M0 :
+  - **00:00** : `m0_hardware_test.sh` répond FAIL (4) : Secure Boot inactif, clé MOK pas encore inscrite, cyclictest rt et other « pas meilleurs » que la référence. Le critère est trop bruité.
+  - **02:12** : `dosfstools` installé ; ESP contrôlée.
+  - **02:21** : série de mesure fiable n° 0.
+  - **08:35** : capot fermé, veille, arrêt sale.
+  - Clé MOK inscrite (vérifié par `mokutil` à 14:18 et 16:20).
+  - **Démarrage de 11:26** : écran de connexion gris (kwin « Modeset failed », amdgpu « Pageflip timed out »).
+  - **Essai Secure Boot de Sofiene** (heure non notée ; probablement entre 13:20, fin du démarrage de 11:26, et 13:38, début du suivant) : le firmware HP refuse le shim (« authentication failed ») ; Secure Boot désactivé.
+  - Mesures 1 (12:19, 67 °C), 2 (14:18, 100 °C) et 3 (16:20, 100 °C) : moyenne 5,1 µs à 67 °C et 4,2 µs à 100 °C ; hwlatdetect à 0 ; other = rt.
+  - Cibles de veille masquées pour la durée des tests.
+- **18/12/2026** — Mesure 3 récupérée ; elle reproduit la mesure 2 à moins de 0,05 µs près sur la moyenne.
+  - Constaté : `systemd-logind` boucle sur la mise en veille refusée (capot fermé, cibles masquées).
+  - Sofiene demande : « analyse exactement ce qui est fait ou pas mets à jours le vault correctement donc tout se qu'on a fait et ou on en est pour que je puisse reprendre le projet sur claude desktop ».
+  - Vault mis à jour sur la branche `claude/vault-etat-18-12`, avec la nouvelle note [[Reprendre le projet]].
+- **18/12/2026** — Sur l'accord de Sofiene, PR #11 (vault du 18/12) fusionnée dans `main` par un commit de fusion (pas de squash) : `6dfc6f7`.
+  - Branche de la PR #9 ([[M7 Bibliothèque partagée]]) remise à jour sur la nouvelle `main` : conflits du vault résolus en gardant l'état du 18/12 et en y ajoutant M7.
+  - PR #9 toujours ouverte : elle attend un nouveau « fusionne ».
