@@ -65,3 +65,7 @@ Une ligne datée par événement marquant. Retour à [[Projet]].
   - PR #12 (vault du soir) fusionnée : commit de fusion `0c4506e`.
   - Branche de la PR #9 remise à jour sur `main` (conflits du vault dans [[Journal]] et [[État actuel]] résolus en gardant les deux), puis PR #9 fusionnée : commit de fusion `1420497`. [[M7 Bibliothèque partagée]] est dans `main`.
   - [[M6 Fast OS Switch]] lancé ; le chef veut être consulté avant tout push.
+- **18/12/2026 (soir, M6)** — Première version de [[M6 Fast OS Switch]] codée sur la branche locale `claude/m6-fast-os-switch` (pas poussée) :
+  - côté Linux : `rago-switch` (`host/bin/rago-switch-to-windows.sh`, `host/lib/rago_switch.py`), service de retour, crochet de veille, `host/setup_fast_switch.sh` ;
+  - côté Windows : `windows/rago-shell/` (shell, image de continuité), copié dans `C:\Rago\shell` par `compile_micro_engine.ps1` ; le shell de M5 devient le shell de maintenance ;
+  - tests sur le Mac : Linux 40 passés + 2 sautés (installation, `install` GNU absent), shell Windows 19/19 en lecture ; rien d'exécuté sur Windows ni sur la Victus.

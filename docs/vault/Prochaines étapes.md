@@ -25,7 +25,11 @@ Retour à [[Projet]]. Voir [[État actuel]] et [[Reprendre le projet]].
    - `dosfstools` en dépendance, option tracefs pour hwlatdetect ;
    - `kernel/patches/sources.lock` (6.18.13) et `kernel/patches/local/0001-x86-boot-compressed-disable-jump-tables.patch` ;
    - verser `runner.sh` / `analyse.py` dans `kernel/tests/`.
-6. **Coder [[M6 Fast OS Switch]]** (module dur, lancé le 18/12). La PR #9 ([[M7 Bibliothèque partagée]]) est fusionnée depuis le 18/12.
+6. **Finir [[M6 Fast OS Switch]]** (module dur) : première version codée le 18/12 sur la branche locale `claude/m6-fast-os-switch`.
+   - Avec l'accord du chef : pousser la branche et ouvrir la PR.
+   - Passer les 2 tests d'installation sous Linux (`host/tests/test_switch.py`, classe `Setup`).
+   - Sur la Victus, après M5 et M7 : `rago-switch check`, puis un vrai aller-retour (critère dans la note du module).
+   - La PR #9 ([[M7 Bibliothèque partagée]]) est fusionnée depuis le 18/12.
    - Reste à valider par Sofiene : les choix techniques de M7 ([[Décisions]], « Choix techniques de Claude (M7) »).
 7. **Tester [[M7 Bibliothèque partagée]] sur la Victus**, après [[M5 Micro-Windows]], seulement sur le SSD de test. Commandes dans [[État actuel]].
 

@@ -1,41 +1,68 @@
 ---
 type: module
 tags: [module, phase-B]
-maj: 2026-11-14
-statut: À FAIRE
+maj: 2026-12-18
+statut: EN COURS
 ---
 # M6 Fast OS Switch
 
-> Phase B. Statut : **À FAIRE** (aucun code écrit). Retour à [[Projet]], carte [[Architecture]].
+> Phase B. Statut : **EN COURS** — première version codée le 18/12 sur la branche locale `claude/m6-fast-os-switch` (**pas poussée** : le chef veut être consulté avant tout push). Côté Linux testé sans matériel (faux firmware, faux /proc et /sys) ; côté Windows **jamais exécuté**, validé seulement par lecture ; **jamais testé sur matériel**. Retour à [[Projet]], carte [[Architecture]] et [[Fast OS Switch]].
 
-**Objectif.** La bascule vers le micro-Windows : rapide et fluide, sans jamais voir Windows.
+**Objectif.** La bascule vers le micro-Windows ([[M5 Micro-Windows]]) pour un jeu à anti-triche strict : clic dans Rago, le jeu s'ouvre en plein écran sans bureau ni connexion Windows, et sa fermeture ramène dans Rago. Pas de VM, aucune dissimulation.
 
-**Fichiers de code** (dans `kaliso-dev/rago-os-`) :
-- `host/bin/rago-switch-to-windows.sh` — écrit le jeu, one-shot, hibernate
-- `windows/rago-shell/` — shell Winlogon : lance le jeu, surveille, retour (remplacera `windows/rago/bin/rago-shell.ps1` de M5)
-- `(config)` — hibernation/resume, entrées systemd-boot, partition RAGO-COMM
+## Fichiers de code (dans `kaliso-dev/rago-os-`)
+Côté Linux :
+- `host/bin/rago-switch-to-windows.sh` — commande `rago-switch` (lien `/usr/bin/rago-switch`), en root ; appelle la logique Python.
+- `host/lib/rago_switch.py` — toute la logique : entrée du firmware, mode, étapes, BootNext, retour. Réutilise `host/lib/rago_library.py` de [[M7 Bibliothèque partagée]] (RAGO-COMM, JSON).
+- `host/rago-switch.conf` — réglages (`/etc/rago/rago-switch.conf`).
+- `host/systemd/rago-switch-return.service` — solde la bascule au retour (démarrage, ou après la reprise).
+- `host/systemd/system-sleep/rago-switch` — après une reprise : retire le réglage d'hibernation temporaire et lance le service de retour.
+- `host/setup_fast_switch.sh` — `install`, `uninstall`, `check` ; règle aussi `timeout 0` dans `loader.conf` de systemd-boot (copie d'origine gardée).
 
-**Ce qu'il fait.** Design asymétrique (Windows sans état, one-shot auto-consommé). Deux modes (Rapide / Session préservée). Continuité visuelle (gel de frame + splash UEFI de [[M8 Optimisation switch]]). Pré-conditionnement GPU + warm reset. Fast Startup Windows off ; Linux ne monte jamais le NTFS système de Windows (comm FAT32) ; la bibliothèque RAGO-LIB (NTFS, [[M7 Bibliothèque partagée]]) seulement quand Windows est éteint.
+Côté Windows (copié dans `C:\Rago\shell` par `windows/compile_micro_engine.ps1`, paramètre `-ShellPath`) :
+- `windows/rago-shell/rago-shell.ps1` — nouveau shell Winlogon (remplace celui de M5 comme shell par défaut).
+- `windows/rago-shell/RagoSwitch.psm1` — fonctions : demande, compte des démarrages, suivi du jeu, résultat, retour.
+- `windows/rago-shell/rago-splash.ps1` — image de continuité plein écran.
+- `windows/rago-shell/README.md` — déroulé et limites.
+- Le shell de M5 (`windows/rago/bin/rago-shell.ps1`) reste : c'est le **shell de maintenance**, ouvert quand il n'y a pas de bascule.
 
-**Ce que [[M5 Micro-Windows]] fournit déjà** (code du 14/11, jamais exécuté côté Windows) :
-- **RAGO-COMM** : partition FAT32 « Microsoft basic data » nommée `RAGO-COMM`, montée par Linux **à la demande** (`host/systemd/run-rago-comm.mount`, `Conflicts=sleep.target`, réglages `/etc/rago/rago-comm.conf`), jamais en même temps que Windows. Fichiers : `security/profile.json` (Linux → Windows), `security/status.json` et `reports/m5-engine.json` (Windows → Linux). M6 y ajoutera la demande de jeu.
-- **Profil de sécurité** : `rago-profiled prepare-switch --id <jeu>` ([[M14 Profils par jeu]]) → hook `host/hooks/windows-security` ; Windows l'applique à chaque démarrage (`C:\Rago\bin\rago-security.ps1`). Un **changement** de profil coûte un démarrage de Windows de plus : Windows pose l'hyperviseur puis se redémarre une fois sur lui-même par **BootNext** (`bcdedit /set {fwbootmgr} bootsequence {bootmgr}`, à usage unique). C'est la seule écriture de Windows dans les variables de démarrage ; l'ordre de démarrage n'est jamais touché. M6 pourrait éviter ce double démarrage (régler l'hyperviseur depuis Linux, ou deux entrées BCD) : [[Questions ouvertes]].
-- **Shell** : `C:\Rago\bin\rago-shell.ps1` (Winlogon\Shell, posé par `rago-boot.ps1`), provisoire. M6 le remplace par le lanceur de jeu (attendre `security-status.json` de ce démarrage avant de lancer quoi que ce soit, comme lui) et le retour automatique.
-- **Windows sans état** (décision du 14/11) : démarrage rapide coupé, **hibernation de Windows coupée par défaut** (`-Hibernation off`), arrêt complet ; écran bleu → redémarrage → Linux. Le micro-Windows démarre à froid et revient par `shutdown /r` : il ne s'hiberne jamais lui-même, **l'hibernation du switch est celle de Linux** (celle que M6 code). Reprendre Windows depuis sa propre hibernation n'est plus le défaut : c'est un arbitrage disque / vitesse à étudier en [[M8 Optimisation switch]] (`hiberfil.sys` ≈ 40 % de la RAM sur le disque) ; s'il était retenu, il faudrait démonter RAGO-COMM avant que Windows dorme (Linux y écrit pendant ce temps, le cache FAT de Windows serait périmé).
-- **Pas de mise à jour en ligne** dans Windows (décision du 14/11) : aucun écran « mise à jour en cours » ni redémarrage imposé par Windows Update pendant une bascule ; les correctifs arrivent avec une image reconstruite (`-UpdatePath`). Une nouvelle image peut changer PCR 7 (dbx / SBAT) : au retour, passphrase de secours puis `reseal` ([[Questions ouvertes]]).
-- Ordre de démarrage : Windows Setup se met devant Linux ; à remettre depuis Linux (`efibootmgr -o`, `windows/README.md`). En M5, l'aller vers Windows se fait à la main (`efibootmgr -n`).
+Tests : `host/tests/test_switch.py`, `windows/tests/test_switch_shell.py`, `host/tests/run_m6_tests.sh` ; `windows/tests/test_payload.py` mis à jour (nouveau chemin du shell).
 
-**Ce que [[M7 Bibliothèque partagée]] lui demande** (code du 14/11, côté Windows jamais exécuté) :
-- **`rago-library umount` avant de basculer et avant toute hibernation de Linux, et basculer seulement sur le code 0** ; code 1 = RAGO-LIB occupée, ou démontée ici mais encore ouverte ailleurs (par exemple dans l'espace de noms privé d'une mise à jour [[M4 Updates A-B]] en cours, ou démontage différé) : la bascule doit attendre ou s'arrêter (jamais de démontage forcé). Ne pas monter RAGO-LIB pendant une veille : `rago-library mount` refuse quand une veille démarre. Une unité (`rago-library-sleep-guard.service`, exigée par `systemd-hibernate`, `systemd-hybrid-sleep`, `systemd-suspend-then-hibernate`) **refuse l'hibernation** tant qu'un volume NTFS est monté : M6 doit donc hiberner par systemd, après le démontage.
-- Windows démarre à froid et s'arrête complètement : c'est le **script d'arrêt** de l'agent (stratégie de groupe locale) qui met RAGO-LIB hors ligne et écrit `off` dans `RAGO-COMM\library\windows-state.json` ; un écran bleu ou une coupure laissent `running` → Linux reste en lecture seule sur RAGO-LIB (jusqu'à un démarrage + arrêt propre de Windows, ou `rago-library confirm-windows-off`).
-- Lancement direct au switch : les requêtes `launch` de M7 (`RAGO-COMM\library\requests\`) sont prises par l'agent dans la session du joueur ; le lanceur de M6 pourra s'en servir (ou les remplacer par sa propre demande de jeu).
+## Ce qu'il fait
+**Commande** : `sudo rago-switch go --profile valorant --launcher riot --id valorant [--name NOM] [--exe JEU.exe] [--mode auto|rapide|preserve] [--frame IMAGE.png] [--yes] [--dry-run]`. Aussi `check` (n'écrit rien), `status` (dernières bascules, porte-à-porte), `cancel`. Codes : 0 fait, 1 erreur, 2 entrée refusée, 3 bascule refusée (rien changé).
 
-**Avec [[M4 Updates A-B]]** (code du 13/11) : l'entrée à usage unique de systemd-boot (`bootctl set-oneshot`) sert aussi à l'essai d'une mise à jour, et le crochet d'hibernation de M4 (`host/systemd/system-sleep/rago-update`) fait reprendre Linux sur la même entrée quand il n'a pas démarré par l'entrée par défaut ; il laisse en place une entrée à usage unique déjà choisie (celle de M6). Les deux se marchent dessus pendant un essai : à régler en codant M6, voir [[Questions ouvertes]].
+**Étapes de `go`** (tout ce qui peut échouer passe avant la moindre écriture dans le firmware) :
+1. Verrou (`/run/rago/switch.lock`), pas de bascule précédente pas soldée.
+2. **Entrée du micro-Windows** lue par `efibootmgr -v` : la seule entrée qui démarre `\EFI\Microsoft\Boot\bootmgfw.efi`, ou celle de `RAGO_SWITCH_WINDOWS_ENTRY` / `RAGO_SWITCH_WINDOWS_ESP_PARTUUID`. **Plusieurs Windows sans réglage = refus** : sur la Victus, le Windows de Sofiene (`nvme0n1`) a aussi une entrée, Rago ne choisit jamais à l'aveugle. BootNext déjà posé par quelqu'un d'autre = refus.
+3. **Mode** :
+   - `rapide` si la session est **légère** : seulement des processus de la liste `RAGO_SWITCH_LIGHT_ALLOW` (Steam, gamescope, lanceur Rago, PipeWire, etc.) pour les comptes de joueurs (uid 1000 à 60000). Pas d'hibernation : Linux redémarre, et démarre à froid au retour.
+   - `preserve` si la session est **chargée** et que l'hibernation est prête ; sinon refus (forcer : `--mode rapide --yes`, la session est alors perdue).
+   - Hibernation prête si : `disk` dans `/sys/power/state`, mode `reboot` dans `/sys/power/disk`, noyau non verrouillé (lockdown), périphérique de reprise (`resume=` de [[M3 Chiffrement LUKS]]), swap disque libre (zram exclu) ≥ mémoire utilisée, et avec le pilote NVIDIA propriétaire : `NVreg_PreserveVideoMemoryAllocations=1` et `nvidia-hibernate.service` (sinon écran noir à la reprise).
+4. Profil de sécurité : `rago-profiled prepare-switch --id <profil>` ([[M14 Profils par jeu]] → hook de [[M5 Micro-Windows]]). Démon injoignable = refus.
+5. `rago-library umount` ([[M7 Bibliothèque partagée]]) : code 0 obligatoire.
+6. `rago-library launch <lanceur> <id>` : requête de lancement M7, prise par l'agent Windows dans la session du joueur, avec le client officiel.
+7. Écrit dans RAGO-COMM `switch/request.json` (nonce, mode, jeu avec ses exécutables pris dans `[match] exe` du profil, délais) et `switch/frame.png` (image PNG donnée par le lanceur, 8 Mio au plus), note `/var/lib/rago/switch/pending.json`.
+8. **BootNext** = entrée du micro-Windows (`efibootmgr --bootnext`), relu pour vérifier. Mode `preserve` : réglage temporaire `/run/systemd/sleep.conf.d/90-rago-switch.conf` avec `HibernateMode=reboot` (l'image écrite, la machine **redémarre** au lieu de s'éteindre, donc vers Windows).
+9. `systemctl reboot` (rapide) ou `systemctl hibernate` (preserve). Si ça échoue : tout est défait (BootNext effacé, demande retirée, réglage retiré, ligne « cancelled » dans l'historique).
 
-**Ordre** : construit **après** [[M7 Bibliothèque partagée]] (décision du 14/11 : « le switch doit être bâti contre une bibliothèque partagée déjà figée »).
+**Côté Windows** (`rago-shell.ps1`) : attend l'état de sécurité de ce démarrage (comme le shell de M5 ; si Windows redémarre sur lui-même pour le profil, il attend) ; compte le démarrage pour ce nonce (`C:\ProgramData\Rago\switch-state.json`, au plus `max_windows_boots` = 3, sinon retour à Linux) ; affiche l'image, réduit sa console ; ouvre l'agent M7 (`rago-agent.ps1 -Session`) qui lance le jeu ; attend le jeu (exécutables du profil, sinon `RunningAppID` de Steam, sinon fichiers principaux du produit Riot de `launchers.json`) ; ferme l'image dès que le jeu tourne ou que le client attend le joueur (`waiting_user`), au plus tard 90 s ; à la fermeture du jeu (marge de 20 s pour un jeu qui se relance), écrit `switch/result.json` et fait `shutdown /r` : le firmware a déjà consommé BootNext, il reprend son ordre, donc systemd-boot puis Linux. **Windows n'écrit jamais dans les variables de démarrage** dans ce shell. États du résultat : `started`, `running`, `game_exited`, `no_game` (retour après 30 s, touche M pour rester), `error`, `launched_unwatched` (jeu impossible à suivre, par exemple Epic sans exécutable connu : retour par le menu), `abandoned`.
 
-**Dépend de / relié à :** [[Fast OS Switch]], [[M0 Noyau scx_rago]], [[M3 Chiffrement LUKS]], [[M5 Micro-Windows]], [[M7 Bibliothèque partagée]], [[M8 Optimisation switch]], [[Loi physique du POST]]
+**Retour sous Linux** : `rago-switch-return.service` (au démarrage pour `rapide` ; lancé par le crochet de veille après la reprise pour `preserve`, puisque RAGO-COMM est en conflit avec `sleep.target`). Il lit le résultat du même nonce, efface BootNext s'il n'a pas servi (« Windows jamais démarré »), retire le réglage d'hibernation, et ajoute une ligne à `/var/lib/rago/switch/history.jsonl` avec les heures (clic, shell, jeu vu, jeu fermé, retour, porte-à-porte) pour [[M8 Optimisation switch]]. Reprise ou démarrage : reconnu par `boot_id` du noyau.
 
-**Critère de test.** clic → jeu plein écran sans écran noir ni login ; fermeture → session Rago restaurée ; reboot inattendu → Linux.
+**Avec [[M4 Updates A-B]]** : BootNext ne touche pas à l'entrée à usage unique de systemd-boot. Le crochet d'hibernation de M4 peut donc continuer à faire reprendre Linux sur la même entrée : systemd-boot ne tourne pas pendant le passage par Windows, l'entrée à usage unique reste pour le retour.
+
+## Tests (sans matériel, 18/12, sur le Mac)
+- `test_switch.py` : **42 tests, 40 passés, 2 sautés**. Les 2 sautés sont l'installation sous fausse racine (`setup_fast_switch.sh`), qui demande `install` de GNU (absent du Mac) : **pas encore passés**. Couvert : lecture d'efibootmgr 17 et 18, choix de l'entrée et refus si plusieurs Windows, hibernation (7 causes de refus, NVIDIA), mode auto, bascule rapide et preserve (ordre exact des appels, contenu de la demande, image, réglage d'hibernation), annulation sur chaque échec, BootNext pas gardé par le firmware, retour (résultat lu, reprise reconnue, Windows jamais démarré, résultat d'une autre bascule ignoré), `cancel`, `status`, `check`, service, crochet de veille.
+- `test_switch_shell.py` : **19/19** en lecture : contrat avec Linux (chemins, champs, expressions), état de sécurité attendu avant la bascule, résultat écrit avant chaque retour, démarrages bornés, aucune écriture dans les variables de démarrage, rien d'interdit, image jamais bloquante, branchement dans `compile_micro_engine.ps1`.
+- `test_payload.py`, `test_agent.py` : toujours bons. La syntaxe PowerShell a été lue par tree-sitter (`tree-sitter-language-pack` < 1) : les seules erreurs signalées sont des limites connues de cette grammaire, présentes aussi dans le code de M5 et M7 (liste d'`Export-ModuleMember` sur plusieurs lignes, `$(if …)` de `compile_micro_engine.ps1`). Pas de `pwsh` sur le Mac.
+
+## Pas encore fait / limites
+- **Jamais testé sur matériel**, ni Windows exécuté. Critère de test : clic → jeu plein écran sans écran noir ni connexion → fermeture → session Rago restaurée ; redémarrage inattendu de Windows → Linux.
+- **Continuité visuelle partielle** : le POST et le logo du firmware restent visibles entre Linux et le shell (splash UEFI = [[M8 Optimisation switch]]). L'image de Rago est fournie par le lanceur (`--frame`) : [[M11 Rago UI]] devra la capturer.
+- **Pré-conditionnement GPU** réduit à des vérifications (pilote NVIDIA prêt pour l'hibernation) ; pas de déchargement du pilote ni de « warm reset » choisi : à décider sur matériel ([[Questions ouvertes]]).
+- Hibernation compressée LZ4 / zstd : réglage du noyau, pas touché ici ([[M8 Optimisation switch]]).
+- Un client qui redémarre Windows lui-même (installation de Vanguard) revient sur Linux : la bascule est à relancer.
+
+**Dépend de / relié à :** [[Fast OS Switch]], [[M0 Noyau scx_rago]], [[M3 Chiffrement LUKS]], [[M4 Updates A-B]], [[M5 Micro-Windows]], [[M7 Bibliothèque partagée]], [[M14 Profils par jeu]], [[M8 Optimisation switch]], [[M11 Rago UI]], [[Loi physique du POST]]
 
 **Prompt complet** : `docs/plan/Rago_Prompts_Sequence.md` (M6). Détail : bible v7, module M6.

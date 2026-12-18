@@ -38,7 +38,7 @@ Pour repartir vite : [[Reprendre le projet]]. Voir aussi [[Prochaines étapes]],
 | [[M4 Updates A-B]] | codé, dans `main` (PR #7) ; VM Secure Boot + TPM émulé 141/141 ; jamais testé sur matériel | EN COURS |
 | [[M5 Micro-Windows]] | codé, **fusionné dans `main` (PR #8, 14/11)** ; côté Linux testé (conteneur, VM) ; jamais exécuté côté Windows ni testé sur matériel | EN COURS |
 | [[M7 Bibliothèque partagée]] | codé le 14/11, **fusionné dans `main` le 18/12 (PR #9)** : partition NTFS RAGO-LIB montée par Linux avec ntfs3 (jamais ntfs-3g ni `force`), en écriture seulement si Windows s'est arrêté proprement (état dans RAGO-COMM) ET si le volume est propre sur le disque, sinon lecture seule ; hibernation de Linux refusée tant qu'un NTFS est monté ; requêtes install / launch (Steam, Epic, Riot) ; agent Windows (`C:\Rago\agent`) : RAGO-LIB en ligne au démarrage après « running » (réparée si « sale »), hors ligne à l'arrêt avant « off », verrou démarrage / arrêt, clients officiels, finalisation dans la session du joueur ; relecture indépendante (23 signalements, tous traités) ; tests Linux 58 en conteneur, VM qemu 66/66 (noyau Ubuntu 6.8, vrai ntfs3, systemd 255 ; les 58 tests repassés en vrai NTFS), agent 45/45 et charge utile 23/23 en lecture statique ; PR #9 fusionnée le 18/12 ; **jamais exécuté côté Windows ni testé sur matériel** | EN COURS |
-| [[M6 Fast OS Switch]] | lancé le 18/12 à la demande du chef ; rien de poussé (le chef veut être consulté avant tout push) | EN COURS |
+| [[M6 Fast OS Switch]] | première version codée le 18/12 sur la branche **locale** `claude/m6-fast-os-switch` (pas poussée, le chef veut être consulté avant) : `rago-switch` côté Linux (BootNext vers le micro-Windows, mode rapide = redémarrage, mode preserve = hibernation qui redémarre, retour automatique) et nouveau shell Windows `windows/rago-shell/` (image de continuité, lancement par l'agent M7, retour à la fermeture du jeu). Tests sans matériel : Linux 40 passés + 2 sautés (installation, faute d'`install` GNU sur le Mac), shell 19/19 en lecture ; **jamais exécuté côté Windows ni testé sur matériel** | EN COURS |
 | M8 à M13 | rien d'écrit ; ordre : M8 → M9 → M10 → M11 → M12 → M13 | CONFIRMÉ |
 | Machine de test | VictusHP de Sofiene, Arch sur un SSD externe en USB (détail dans [[Prérequis matériel]]) | CONFIRMÉ |
 | Modèle économique | freemium (base gratuite + Rago Pro ~30-40 € une fois), Console premium plus tard | À DÉCIDER ([[Monétisation]]) |
@@ -121,7 +121,7 @@ Pour repartir vite : [[Reprendre le projet]]. Voir aussi [[Prochaines étapes]],
 
 ## Ce qui attend Sofiene
 1. **Secure Boot, option A** ([[Décisions]]) : finir l'étape B (diagnostic), puis installer le shim plus récent, réactiver Secure Boot et relancer le test de M0. Détail dans [[Prochaines étapes]].
-2. Dire si les choix techniques de M7 conviennent ([[Décisions]], « Choix techniques de Claude (M7) ») : la PR #9 est fusionnée depuis le 18/12. [[M6 Fast OS Switch]] est lancé avec Claude (module dur) ; accord à donner avant tout push.
+2. Dire si les choix techniques de M7 conviennent ([[Décisions]], « Choix techniques de Claude (M7) ») : la PR #9 est fusionnée depuis le 18/12. [[M6 Fast OS Switch]] : première version codée en local ; accord à donner pour pousser la branche et ouvrir la PR, et choix techniques de M6 à relire ([[Décisions]]).
 3. Accord pour la PR des correctifs de scripts et de `sources.lock` (section « À committer »).
 
 ## Comment tester les modules suivants sur la Victus
