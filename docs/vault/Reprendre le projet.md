@@ -8,8 +8,9 @@ maj: 2026-12-18
 > Une page pour repartir, par exemple dans Claude Desktop. Le détail est dans [[État actuel]]. Retour à [[Projet]].
 
 ## Où on en est (18/12/2026)
-- **Code** : `main` contient M0, M1, M14, M2, M3, M4 et M5, plus le hook Rago Hub (PR #10).
-  - [[M7 Bibliothèque partagée]] est codé, PR #9 ouverte : elle attend « fusionne ».
+- **Code** : `main` contient M0, M1, M14, M2, M3, M4, M5 et M7, plus le hook Rago Hub (PR #10).
+  - [[M7 Bibliothèque partagée]] : PR #9 fusionnée le 18/12.
+  - [[M6 Fast OS Switch]] : lancé le 18/12, rien de poussé.
   - Il reste à coder, dans l'ordre : M6 → M8 → M9 → M10 → M11 → M12 → M13.
 - **Matériel** : seul [[M0 Noyau scx_rago]] a tourné sur une vraie machine (VictusHP, SSD externe).
   - Le noyau `6.18.13-rago` et scx_rago marchent.
@@ -64,7 +65,7 @@ La boucle de `systemd-logind` est arrêtée depuis le 18/12 : le capot est ignor
   - Voir [[Innovations avancées]].
 - `Rago_Etude_Marche.md` — étude de marché : concurrence, taille du marché, risques, monétisation, verdict. Voir [[Marché]] et [[Monétisation]].
 
-**Prochain module à coder : M6, après la fusion de la PR #9 (M7).**
+**Module en cours : M6 (PR #9 de M7 fusionnée le 18/12).**
 - **Entrée exacte de `Rago_Prompts_Sequence.md`** : sous `# PHASE B`, la section `## M6 — Fast OS Switch (modes + continuité visuelle)`.
   - Coller d'abord le `## 🔑 BLOC CONTEXTE PERMANENT`, puis le bloc de code de cette section.
 - **Référence de la bible** : `# PARTIE 2 — MODULES` › `## M6 — Fast OS Switch (modes Rapide/Préservé, continuité visuelle)`.

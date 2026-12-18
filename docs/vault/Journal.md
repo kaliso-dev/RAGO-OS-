@@ -61,3 +61,7 @@ Une ligne datée par événement marquant. Retour à [[Projet]].
     - journal réduit de 4 Go à 164 Mo à 18:05.
   - **BIOS** vérifié par `dmidecode` : AMI F.18 du 25/07/2023. Le vault était juste.
   - **Option A du Secure Boot** datée du 12/12 (historique du fil de Claude) et reformulée : « Option A retenue : shim-signed-bin (shim signé Microsoft) + MOK, Rago OS par défaut ».
+- **18/12/2026 (soir, suite)** — Demande du chef : fusionner la PR #12, remettre la PR #9 à jour sur `main` et la fusionner, puis attaquer M6.
+  - PR #12 (vault du soir) fusionnée : commit de fusion `0c4506e`.
+  - Branche de la PR #9 remise à jour sur `main` (conflits du vault dans [[Journal]] et [[État actuel]] résolus en gardant les deux), puis PR #9 fusionnée : commit de fusion `1420497`. [[M7 Bibliothèque partagée]] est dans `main`.
+  - [[M6 Fast OS Switch]] lancé ; le chef veut être consulté avant tout push.
