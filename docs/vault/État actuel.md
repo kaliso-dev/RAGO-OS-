@@ -8,7 +8,7 @@ maj: 2026-12-18
 Pour repartir vite : [[Reprendre le projet]]. Voir aussi [[Prochaines étapes]], [[Questions ouvertes]], [[Journal]]. Retour à [[Projet]].
 
 ## En une phrase
-`main` = M0 + M1 + M14 + M2 + M3 + M4 + M5 (+ le hook Rago Hub de la PR #10 et le vault du 18/12 des PR #11 et #12). [[M7 Bibliothèque partagée]] est codé, mais sa PR #9 est encore ouverte et attend « fusionne ». **Seul [[M0 Noyau scx_rago]] a été testé sur vrai matériel** (VictusHP, du 12 au 16/12) : le noyau Rago 6.18.13 et scx_rago tournent, et la latence a été mesurée de façon fiable. **Secure Boot ne marche pas encore** : le firmware HP refuse le shim Fedora 16.1, donc Secure Boot est désactivé ([[Sécurité et boot]]). Tous les autres modules n'ont **jamais été testés sur matériel**.
+`main` = M0 + M1 + M14 + M2 + M3 + M4 + M5 + M7 (+ le hook Rago Hub de la PR #10 et le vault du 18/12 des PR #11 et #12). [[M7 Bibliothèque partagée]] est fusionné dans `main` depuis le 18/12 (PR #9). Prochain module : [[M6 Fast OS Switch]]. **Seul [[M0 Noyau scx_rago]] a été testé sur vrai matériel** (VictusHP, du 12 au 16/12) : le noyau Rago 6.18.13 et scx_rago tournent, et la latence a été mesurée de façon fiable. **Secure Boot ne marche pas encore** : le firmware HP refuse le shim Fedora 16.1, donc Secure Boot est désactivé ([[Sécurité et boot]]). Tous les autres modules n'ont **jamais été testés sur matériel**.
 
 ## PR (vérifié sur GitHub le 18/12)
 | PR | Contenu | État |
@@ -20,7 +20,7 @@ Pour repartir vite : [[Reprendre le projet]]. Voir aussi [[Prochaines étapes]],
 | #6 | M3 | fusionnée le 13/11 |
 | #7 | M4 | fusionnée le 13/11 |
 | #8 | M5 | fusionnée le 14/11 |
-| #9 | M7, branche `claude/m7-bibliotheque-partagee` | **ouverte** depuis le 14/11, attend « fusionne » |
+| #9 | M7, branche `claude/m7-bibliotheque-partagee` | ouverte le 14/11, remise à jour sur `main` puis fusionnée le 18/12 (commit de fusion `1420497`) |
 | #10 | hook Rago Hub pour les fils cloud (`.claude/hooks/hub.py`, `.claude/hooks/rago-hub-report.py`, `.claude/settings.json`) | fusionnée le 26/11 |
 | #11 | vault du 18/12 (branche `claude/vault-etat-18-12`, note [[Reprendre le projet]]) | fusionnée le 18/12 (commit de fusion `6dfc6f7`) |
 | #12 | vault du 18/12 au soir (boucle de logind arrêtée, BIOS vérifié, option A datée du 12/12), branche `claude/vault-logind-bios-option-a-18-12` | fusionnée le 18/12 (commit de fusion `0c4506e`) |
@@ -37,8 +37,9 @@ Pour repartir vite : [[Reprendre le projet]]. Voir aussi [[Prochaines étapes]],
 | [[M3 Chiffrement LUKS]] | codé, dans `main` (PR #6) ; VM UEFI + TPM émulé 90/90 ; jamais testé sur matériel | EN COURS |
 | [[M4 Updates A-B]] | codé, dans `main` (PR #7) ; VM Secure Boot + TPM émulé 141/141 ; jamais testé sur matériel | EN COURS |
 | [[M5 Micro-Windows]] | codé, **fusionné dans `main` (PR #8, 14/11)** ; côté Linux testé (conteneur, VM) ; jamais exécuté côté Windows ni testé sur matériel | EN COURS |
-| [[M7 Bibliothèque partagée]] | codé le 14/11 sur `claude/m7-bibliotheque-partagee` : partition NTFS RAGO-LIB montée par Linux avec ntfs3 (jamais ntfs-3g ni `force`), en écriture seulement si Windows s'est arrêté proprement (état dans RAGO-COMM) ET si le volume est propre sur le disque, sinon lecture seule ; hibernation de Linux refusée tant qu'un NTFS est monté ; requêtes install / launch (Steam, Epic, Riot) ; agent Windows (`C:\Rago\agent`) : RAGO-LIB en ligne au démarrage après « running » (réparée si « sale »), hors ligne à l'arrêt avant « off », verrou démarrage / arrêt, clients officiels, finalisation dans la session du joueur ; relecture indépendante (23 signalements, tous traités) ; tests Linux 58 en conteneur, VM qemu 66/66 (noyau Ubuntu 6.8, vrai ntfs3, systemd 255 ; les 58 tests repassés en vrai NTFS), agent 45/45 et charge utile 23/23 en lecture statique ; **PR #9 ouverte**, attend « fusionne » (branche remise à jour sur `main` le 18/12) ; **jamais exécuté côté Windows ni testé sur matériel** | EN COURS |
-| M6, M8 à M13 | rien d'écrit ; ordre après M7 : M6 → M8 → M9 → M10 → M11 → M12 → M13 | CONFIRMÉ |
+| [[M7 Bibliothèque partagée]] | codé le 14/11, **fusionné dans `main` le 18/12 (PR #9)** : partition NTFS RAGO-LIB montée par Linux avec ntfs3 (jamais ntfs-3g ni `force`), en écriture seulement si Windows s'est arrêté proprement (état dans RAGO-COMM) ET si le volume est propre sur le disque, sinon lecture seule ; hibernation de Linux refusée tant qu'un NTFS est monté ; requêtes install / launch (Steam, Epic, Riot) ; agent Windows (`C:\Rago\agent`) : RAGO-LIB en ligne au démarrage après « running » (réparée si « sale »), hors ligne à l'arrêt avant « off », verrou démarrage / arrêt, clients officiels, finalisation dans la session du joueur ; relecture indépendante (23 signalements, tous traités) ; tests Linux 58 en conteneur, VM qemu 66/66 (noyau Ubuntu 6.8, vrai ntfs3, systemd 255 ; les 58 tests repassés en vrai NTFS), agent 45/45 et charge utile 23/23 en lecture statique ; PR #9 fusionnée le 18/12 ; **jamais exécuté côté Windows ni testé sur matériel** | EN COURS |
+| [[M6 Fast OS Switch]] | lancé le 18/12 à la demande du chef ; rien de poussé (le chef veut être consulté avant tout push) | EN COURS |
+| M8 à M13 | rien d'écrit ; ordre : M8 → M9 → M10 → M11 → M12 → M13 | CONFIRMÉ |
 | Machine de test | VictusHP de Sofiene, Arch sur un SSD externe en USB (détail dans [[Prérequis matériel]]) | CONFIRMÉ |
 | Modèle économique | freemium (base gratuite + Rago Pro ~30-40 € une fois), Console premium plus tard | À DÉCIDER ([[Monétisation]]) |
 
@@ -120,7 +121,7 @@ Pour repartir vite : [[Reprendre le projet]]. Voir aussi [[Prochaines étapes]],
 
 ## Ce qui attend Sofiene
 1. **Secure Boot, option A** ([[Décisions]]) : finir l'étape B (diagnostic), puis installer le shim plus récent, réactiver Secure Boot et relancer le test de M0. Détail dans [[Prochaines étapes]].
-2. Relire la PR #9 ([[M7 Bibliothèque partagée]]) et dire si les choix techniques de M7 conviennent ([[Décisions]], « Choix techniques de Claude (M7) ») ; puis « fusionne », et lancer [[M6 Fast OS Switch]] avec Claude (module dur). La branche de la PR #9 a été remise à jour sur `main` le 18/12, après la fusion de la PR #12.
+2. Dire si les choix techniques de M7 conviennent ([[Décisions]], « Choix techniques de Claude (M7) ») : la PR #9 est fusionnée depuis le 18/12. [[M6 Fast OS Switch]] est lancé avec Claude (module dur) ; accord à donner avant tout push.
 3. Accord pour la PR des correctifs de scripts et de `sources.lock` (section « À committer »).
 
 ## Comment tester les modules suivants sur la Victus
