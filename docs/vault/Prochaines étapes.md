@@ -8,6 +8,7 @@ maj: 2026-12-18
 Retour à [[Projet]]. Voir [[État actuel]] et [[Reprendre le projet]].
 
 ## Dans l'ordre (18/12/2026)
+0. **Rendre permanent le correctif USB du SSD** (`usb-storage.quirks=0bda:9210:u` dans `RAGO_CMDLINE_EXTRA` de `/etc/rago/kernel.conf`, puis régénérer l'entrée de démarrage) : avec l'accord de Sofiene. Sans lui, le SSD décroche ~5 min après chaque démarrage ([[État actuel]], « Problèmes connus »).
 1. **Secure Boot, option A, puis relancer M0** ([[Sécurité et boot]], [[Décisions]]).
    - **Étape B (diagnostic, rien d'installé)** :
      - `makepkg` du shim plus récent d'AUR `shim-signed-bin`, sans l'installer ;
@@ -18,7 +19,7 @@ Retour à [[Projet]]. Voir [[État actuel]] et [[Reprendre le projet]].
    - `runner.sh` s'arrête si scx_rago n'est pas actif : il faut une variante.
    - À décider : mesurer aussi le noyau Rago avec scx_rago arrêté ([[Questions ouvertes]]).
 3. **Diagnostiquer l'écran gris** à la connexion (kwin « Modeset failed », amdgpu « Pageflip timed out »).
-4. **Tester sur la Victus [[M1 Tuning hôte]], puis [[M14 Profils par jeu]], puis [[M2 Couche Proton]]**, avec le 1 % low sous MangoHud. Commandes dans [[État actuel]].
+4. **Tester sur la Victus [[M1 Tuning hôte]]** (18/12 au soir : M1 pas installé sur la Victus, ni tuned ni irqbalance ni `threadirqs` ; c'est la prochaine mesure utile, avant d'optimiser M0 plus loin : `-march=znver3`, AutoFDO / Propeller, réglage de scx_rago, `mitigations=off` au choix de Sofiene). Puis **[[M14 Profils par jeu]], puis [[M2 Couche Proton]]**, avec le 1 % low sous MangoHud. Commandes dans [[État actuel]].
 5. **PR des correctifs** (avec l'accord de Sofiene) :
    - `kernel/build_rago_kernel.sh` : `log` sur `>&2`, boucle du manifeste sous `set -e`, dépendance `rsync`, `install` qui signe déjà, `lock` qui touche les commentaires ;
    - `kernel/tests/m0_hardware_test.sh` : critère cyclictest ;
@@ -27,8 +28,8 @@ Retour à [[Projet]]. Voir [[État actuel]] et [[Reprendre le projet]].
    - verser `runner.sh` / `analyse.py` dans `kernel/tests/`.
 6. **Finir [[M6 Fast OS Switch]]** (module dur) : première version codée le 18/12 sur la branche locale `claude/m6-fast-os-switch`.
    - Avec l'accord du chef : pousser la branche et ouvrir la PR.
-   - Passer les 2 tests d'installation sous Linux (`host/tests/test_switch.py`, classe `Setup`).
-   - Sur la Victus, après M5 et M7 : `rago-switch check`, puis un vrai aller-retour (critère dans la note du module).
+   - ~~Passer les 2 tests d'installation sous Linux~~ : fait sur la Victus le 18/12 (47/47), ainsi que le correctif du choix `auto` du Windows.
+   - Sur la Victus, après M3, M5 et M7 installés : `rago-switch check` doit passer, puis un vrai aller-retour (critère dans la note du module).
    - La PR #9 ([[M7 Bibliothèque partagée]]) est fusionnée depuis le 18/12.
    - Reste à valider par Sofiene : les choix techniques de M7 ([[Décisions]], « Choix techniques de Claude (M7) »).
 7. **Tester [[M7 Bibliothèque partagée]] sur la Victus**, après [[M5 Micro-Windows]], seulement sur le SSD de test. Commandes dans [[État actuel]].
