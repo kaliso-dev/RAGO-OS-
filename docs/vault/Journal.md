@@ -69,3 +69,7 @@ Une ligne datée par événement marquant. Retour à [[Projet]].
   - côté Linux : `rago-switch` (`host/bin/rago-switch-to-windows.sh`, `host/lib/rago_switch.py`), service de retour, crochet de veille, `host/setup_fast_switch.sh` ;
   - côté Windows : `windows/rago-shell/` (shell, image de continuité), copié dans `C:\Rago\shell` par `compile_micro_engine.ps1` ; le shell de M5 devient le shell de maintenance ;
   - tests sur le Mac : Linux 40 passés + 2 sautés (installation, `install` GNU absent), shell Windows 19/19 en lecture ; rien d'exécuté sur Windows ni sur la Victus.
+- **18/12/2026 (soir, Victus)** — Sur demande de Sofiene (« faire tous les tests » en SSH) :
+  - panne trouvée : le SSD externe décrochait ~5 min après chaque démarrage (UAS + puce RTL9210 du boîtier Ugreen) ; SSD sain (lecture complète sur le Mac) ; contourné pour un démarrage par `usb-storage.quirks=0bda:9210:u` ;
+  - tests sans root dans `/tmp` (rien écrit sur le SSD) : M6 42/42 après une correction de `setup_fast_switch.sh check`, M7 et M1 à M5 OK, tests Rust de M14 instables (2 passages sur 4) ;
+  - `rago-switch check` (lecture seule) : `auto` a pris le Windows de Sofiene pour le micro-Windows : à corriger avant toute bascule ([[Questions ouvertes]]).

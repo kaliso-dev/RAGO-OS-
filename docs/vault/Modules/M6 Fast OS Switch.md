@@ -56,6 +56,14 @@ Tests : `host/tests/test_switch.py`, `windows/tests/test_switch_shell.py`, `host
 - `test_switch_shell.py` : **19/19** en lecture : contrat avec Linux (chemins, champs, expressions), état de sécurité attendu avant la bascule, résultat écrit avant chaque retour, démarrages bornés, aucune écriture dans les variables de démarrage, rien d'interdit, image jamais bloquante, branchement dans `compile_micro_engine.ps1`.
 - `test_payload.py`, `test_agent.py` : toujours bons. La syntaxe PowerShell a été lue par tree-sitter (`tree-sitter-language-pack` < 1) : les seules erreurs signalées sont des limites connues de cette grammaire, présentes aussi dans le code de M5 et M7 (liste d'`Export-ModuleMember` sur plusieurs lignes, `$(if …)` de `compile_micro_engine.ps1`). Pas de `pwsh` sur le Mac.
 
+## Tests sur la Victus (18/12 au soir, sans root, sans rien installer)
+Copie de la branche dans `/tmp` de la Victus (en mémoire : rien écrit sur le SSD), en `rago`, sans `sudo`.
+- `test_switch.py` : **42/42** (les 2 tests d'installation passent enfin). Ils ont trouvé un défaut, corrigé : sous `--root`, `setup_fast_switch.sh check` disait `MANQUE /usr/bin/rago-switch` (lien absolu, suivi hors de la fausse racine).
+- `run_m6_tests.sh` : tout est bon ; `run_m7_tests.sh` : tout est bon ; tests de M1 à M5 sans root (`test_host_lib`, `test_uki_lib`, `test_crypt_lib`, `test_proton_lib`, `test_steam_config`, `test_windows_security_hook`) et `windows/tests/*.py` : OK.
+- **`rago-switch check` sur le vrai firmware (lecture seule)** : il a pris **`Boot0001` « Windows EFI Boot Manager » = le Windows de Sofiene (`nvme0n1`)** comme micro-Windows, parce que c'est le seul Windows de la machine (le micro-Windows n'est pas installé). **Défaut de sûreté de `RAGO_SWITCH_WINDOWS_ENTRY=auto`** : à corriger avant toute vraie bascule (voir [[Questions ouvertes]]). Rien n'a été posé dans le firmware.
+- Même `check` : RAGO-COMM absente (M5 pas installé), hibernation impossible (pas de `resume=`, pas de swap disque : M3 pas installé), session Plasma comptée « chargée » (kwin, plasmashell, baloo…), donc mode auto refusé. Normal tant que M3 / M5 ne sont pas installés.
+- Hors M6 : les tests Rust de [[M14 Profils par jeu]] (`cargo test --workspace`) passent, mais **2 passages sur 4 ont eu un échec différent** (`daemon_killed_mid_game…`, `hook_gets_args_env…`) : tests sensibles au minutage sur le matériel.
+
 ## Pas encore fait / limites
 - **Jamais testé sur matériel**, ni Windows exécuté. Critère de test : clic → jeu plein écran sans écran noir ni connexion → fermeture → session Rago restaurée ; redémarrage inattendu de Windows → Linux.
 - **Continuité visuelle partielle** : le POST et le logo du firmware restent visibles entre Linux et le shell (splash UEFI = [[M8 Optimisation switch]]). L'image de Rago est fournie par le lanceur (`--frame`) : [[M11 Rago UI]] devra la capturer.

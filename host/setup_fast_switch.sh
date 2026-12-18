@@ -166,7 +166,9 @@ step_uninstall() {
 step_check() {
 	local bad=0 f
 	for f in "$LIBEXEC/rago-switch-to-windows.sh" "$LIBEXEC/rago_switch.py" "$LIBEXEC/rago_library.py" "$UNIT_DST" "$HOOK_DST" "$BIN_LINK"; do
-		if [ -e "$R$f" ]; then printf '  OK      %s\n' "$f"; else printf '  MANQUE  %s\n' "$f"; bad=1; fi
+		# Un lien absolu (/usr/bin/rago-switch) se résout hors de la fausse
+		# racine : sous --root, on suit sa cible à l'intérieur de $R.
+		if [ -e "$R$f" ] || { [ -n "$R" ] && [ -L "$R$f" ] && [ -e "$R$(readlink "$R$f")" ]; }; then printf '  OK      %s\n' "$f"; else printf '  MANQUE  %s\n' "$f"; bad=1; fi
 	done
 	local esp
 	if esp=$(find_esp) && [ -n "$esp" ]; then
