@@ -249,8 +249,38 @@ def windows_entries(state):
             if e["path"] and e["path"].lower() == BOOTMGFW}
 
 
+def in_sysroot(conf, path):
+    root = conf["RAGO_SWITCH_SYSROOT"]
+    if root == "/" or path.startswith(root.rstrip("/") + "/"):
+        return path
+    return os.path.join(root, path.lstrip("/"))
+
+
+def disk_of(conf, dev):
+    """Nom du disque (sda, nvme0n1…) qui porte le périphérique dev, ou None."""
+    p = in_sysroot(conf, dev)
+    if not os.path.exists(p):
+        return None
+    name = os.path.basename(os.path.realpath(p))
+    node = os.path.realpath(sys_path(conf, "sys", "class", "block", name))
+    if not os.path.isdir(node):
+        return None
+    if os.path.exists(os.path.join(node, "partition")):
+        return os.path.basename(os.path.dirname(node))
+    return name
+
+
+def comm_device(conf):
+    cc = rl.load_conf(os.environ.get("RAGO_COMM_CONF", rl.CONF_DEFAULT))
+    return cc["RAGO_COMM_DEVICE"]
+
+
 def resolve_windows_entry(conf, state):
-    """Numéro Boot#### du micro-Windows ; Blocked si absent ou ambigu."""
+    """Numéro Boot#### du micro-Windows ; Blocked si absent ou ambigu.
+
+    En auto, seul compte un Windows dont l'ESP est sur le disque de RAGO-COMM :
+    un autre Windows (celui du joueur, sur un autre disque) n'est jamais pris,
+    même s'il est le seul de la machine."""
     want = conf["RAGO_SWITCH_WINDOWS_ENTRY"]
     esp = conf["RAGO_SWITCH_WINDOWS_ESP_PARTUUID"]
     wins = windows_entries(state)
@@ -268,6 +298,21 @@ def resolve_windows_entry(conf, state):
         return want
     if esp:
         wins = {n: e for n, e in wins.items() if e["partuuid"] == esp}
+    elif wins:
+        dev = comm_device(conf)
+        disk = disk_of(conf, dev)
+        if disk is None:
+            raise Blocked(f"RAGO-COMM ({dev}) introuvable : sans elle, Rago ne sait pas quel Windows "
+                          "est le micro-Windows et n'en prend aucun (micro-Windows pas installé ? M5). "
+                          "Sinon régler RAGO_SWITCH_WINDOWS_ESP_PARTUUID dans /etc/rago/rago-switch.conf")
+        others = {n: e for n, e in wins.items()
+                  if not e["partuuid"] or disk_of(conf, "/dev/disk/by-partuuid/" + e["partuuid"]) != disk}
+        wins = {n: e for n, e in wins.items() if n not in others}
+        if not wins:
+            names = ", ".join(f"Boot{n} ({e['label']})" for n, e in sorted(others.items()))
+            raise Blocked(f"aucun Windows sur le disque de RAGO-COMM ({disk}) ; {names} est sur un autre "
+                          "disque, sans doute le Windows du joueur : jamais pris d'office. "
+                          "Régler RAGO_SWITCH_WINDOWS_ESP_PARTUUID si c'est bien le micro-Windows")
     if not wins:
         raise Blocked("aucune entrée « Windows Boot Manager » du micro-Windows dans le firmware"
                       + (f" sur la partition {esp}" if esp else "")
@@ -823,8 +868,8 @@ def cmd_check(conf, as_json):
         out["auto_mode"] = decide_mode(conf, "auto", False)[0]
     except Blocked as e:
         out["auto_error"] = str(e)
-    cc = rl.load_conf(os.environ.get("RAGO_COMM_CONF", rl.CONF_DEFAULT))
-    out["rago_comm_device"] = cc["RAGO_COMM_DEVICE"] if os.path.exists(cc["RAGO_COMM_DEVICE"]) else None
+    cdev = comm_device(conf)
+    out["rago_comm_device"] = cdev if os.path.exists(in_sysroot(conf, cdev)) else None
     ok = out["windows_entry"] is not None and out["rago_comm_device"] is not None and out["pending"] is None
     if as_json:
         print(json.dumps(out, indent=2, ensure_ascii=False))
@@ -832,7 +877,7 @@ def cmd_check(conf, as_json):
     def line(good, text):
         print(("  OK      " if good else "  ÉCHEC   ") + text)
     line(out["windows_entry"] is not None, f"micro-Windows : Boot{out['windows_entry']}" if out["windows_entry"] else out["windows_error"])
-    line(out["rago_comm_device"] is not None, "RAGO-COMM : " + (out["rago_comm_device"] or f"{cc['RAGO_COMM_DEVICE']} absente (M5)"))
+    line(out["rago_comm_device"] is not None, "RAGO-COMM : " + (out["rago_comm_device"] or f"{cdev} absente (M5)"))
     line(ready, "hibernation (mode preserve) : " + ("prête" if ready else " ; ".join(bad)))
     for n in notes:
         print("  note    " + n)

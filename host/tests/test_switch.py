@@ -92,6 +92,38 @@ def write(path, text, mode=None):
         os.chmod(path, mode)
 
 
+def fake_disks(root, layout, comm=None):
+    """Faux /dev et /sys : layout = {disque: [(partition, partuuid ou None)]} ;
+    comm = partition qui porte l'étiquette RAGO-COMM. Rend le chemin de RAGO-COMM."""
+    for disk, parts in layout.items():
+        os.makedirs(os.path.join(root, "sys/devices/fake", disk), exist_ok=True)
+        os.makedirs(os.path.join(root, "sys/class/block"), exist_ok=True)
+        _link(os.path.join(root, "sys/class/block", disk), "../../devices/fake/" + disk)
+        write(os.path.join(root, "dev", disk), "")
+        for part, pu in parts:
+            write(os.path.join(root, "sys/devices/fake", disk, part, "partition"), "1\n")
+            _link(os.path.join(root, "sys/class/block", part), "../../devices/fake/%s/%s" % (disk, part))
+            write(os.path.join(root, "dev", part), "")
+            if pu:
+                os.makedirs(os.path.join(root, "dev/disk/by-partuuid"), exist_ok=True)
+                _link(os.path.join(root, "dev/disk/by-partuuid", pu), "../../" + part)
+    if comm:
+        os.makedirs(os.path.join(root, "dev/disk/by-label"), exist_ok=True)
+        _link(os.path.join(root, "dev/disk/by-label/RAGO-COMM"), "../../" + comm)
+        return os.path.join(root, "dev/disk/by-label/RAGO-COMM")
+    return None
+
+
+def _link(path, target):
+    if os.path.lexists(path):
+        os.unlink(path)
+    os.symlink(target, path)
+
+
+# Disposition par défaut : micro-Windows et RAGO-COMM sur sda, autre Windows sur nvme0n1.
+DISKS = {"sda": [("sda1", WIN_PU), ("sda2", None), ("sda3", LINUX_PU)], "nvme0n1": [("nvme0n1p1", OTHER_PU)]}
+
+
 class Env:
     """Tout le décor d'une bascule dans un dossier temporaire."""
 
@@ -117,9 +149,10 @@ class Env:
         self.add_proc(100, 1000, "steam")
         self.add_proc(101, 1000, "gamescope")
         self.add_proc(102, 0, "Xorg-root")
+        self.comm_dev = fake_disks(self.root, DISKS, comm="sda2")
         self.comm_conf = os.path.join(self.d, "rago-comm.conf")
         write(self.comm_conf, "RAGO_COMM_DIR=%s\nRAGO_COMM_MOUNT=none\nRAGO_COMM_REQUIRE_VFAT=1\n"
-              "RAGO_COMM_DEVICE=%s\n" % (self.comm, self.efi), 0o644)
+              "RAGO_COMM_DEVICE=%s\n" % (self.comm, self.comm_dev), 0o644)
         self.conf_path = os.path.join(self.d, "rago-switch.conf")
         self.conf_lines = {
             "RAGO_SWITCH_STATE_DIR": self.state,
@@ -215,18 +248,64 @@ class EfiParsing(unittest.TestCase):
 
 
 class WindowsEntry(unittest.TestCase):
+    def setUp(self):
+        self.d = tempfile.mkdtemp(prefix="rago-m6-disks-")
+        self.root = os.path.join(self.d, "root")
+        self.comm_conf = os.path.join(self.d, "rago-comm.conf")
+        self.use_disks(DISKS, "sda2")
+        self.old_env = os.environ.get("RAGO_COMM_CONF")
+        os.environ["RAGO_COMM_CONF"] = self.comm_conf
+
+    def tearDown(self):
+        if self.old_env is None:
+            os.environ.pop("RAGO_COMM_CONF", None)
+        else:
+            os.environ["RAGO_COMM_CONF"] = self.old_env
+        shutil.rmtree(self.d)
+
+    def use_disks(self, layout, comm):
+        shutil.rmtree(self.root, ignore_errors=True)
+        dev = fake_disks(self.root, layout, comm) or os.path.join(self.root, "dev/disk/by-label/RAGO-COMM")
+        write(self.comm_conf, "RAGO_COMM_DEVICE=%s\n" % dev, 0o644)
+
     def conf(self, **kv):
         c = dict(rs.DEFAULTS)
+        c["RAGO_SWITCH_SYSROOT"] = self.root
         c.update(kv)
         return c
 
-    def test_single_auto(self):
-        self.assertEqual(rs.resolve_windows_entry(self.conf(), rs.parse_efibootmgr(EFI_V17)), "0001")
+    def test_player_windows_alone_never_taken(self):
+        # Cas trouvé sur la Victus : le seul Windows de la machine est celui du joueur
+        # (autre disque), le micro-Windows n'est pas installé.
+        st = rs.parse_efibootmgr("\n".join(l for l in EFI_V18.splitlines() if not l.startswith("Boot0003")))
+        with self.assertRaises(rs.Blocked) as cm:
+            rs.resolve_windows_entry(self.conf(), st)
+        self.assertIn("autre disque", str(cm.exception))
+        self.assertIn("Boot0001", str(cm.exception))
 
-    def test_two_windows_refused_without_setting(self):
+    def test_two_windows_auto_takes_the_one_on_comm_disk(self):
+        self.assertEqual(rs.resolve_windows_entry(self.conf(), rs.parse_efibootmgr(EFI_V18)), "0003")
+
+    def test_no_comm_partition_blocks(self):
+        self.use_disks(DISKS, None)
+        with self.assertRaises(rs.Blocked) as cm:
+            rs.resolve_windows_entry(self.conf(), rs.parse_efibootmgr(EFI_V17))
+        self.assertIn("RAGO-COMM", str(cm.exception))
+
+    def test_both_windows_on_comm_disk_refused(self):
+        self.use_disks({"sda": [("sda1", WIN_PU), ("sda2", None), ("sda4", OTHER_PU)]}, "sda2")
         with self.assertRaises(rs.Blocked) as cm:
             rs.resolve_windows_entry(self.conf(), rs.parse_efibootmgr(EFI_V18))
         self.assertIn("plusieurs Windows", str(cm.exception))
+
+    def test_comm_on_whole_disk_node(self):
+        # disk_of sur un disque entier (pas une partition) rend le disque lui-même.
+        self.assertEqual(rs.disk_of(self.conf(), "/dev/sda"), "sda")
+        self.assertEqual(rs.disk_of(self.conf(), "/dev/disk/by-partuuid/" + OTHER_PU), "nvme0n1")
+        self.assertIsNone(rs.disk_of(self.conf(), "/dev/disk/by-partuuid/00000000-0000-0000-0000-000000000000"))
+
+    def test_single_auto(self):
+        self.assertEqual(rs.resolve_windows_entry(self.conf(), rs.parse_efibootmgr(EFI_V17)), "0001")
 
     def test_two_windows_by_partuuid(self):
         c = self.conf(RAGO_SWITCH_WINDOWS_ESP_PARTUUID=WIN_PU)
@@ -480,16 +559,26 @@ class Go(unittest.TestCase):
         self.assertEqual(self.e.main(*GO), 3)
         self.assertEqual(self.e.efi_state()["next"], "0005")
 
-    def test_two_windows_blocked(self):
+    def test_player_windows_on_other_disk_ignored(self):
+        # Le Windows du joueur (autre disque) ne gêne pas : le micro-Windows est pris.
         st = self.e.efi_state()
         st["entries"]["0003"] = ["Windows Boot Manager", OTHER_PU, "\\EFI\\Microsoft\\Boot\\bootmgfw.efi"]
         with open(self.e.efi, "w") as f:
             json.dump(st, f)
-        self.assertEqual(self.e.main(*GO), 3)
-        self.assertEqual([c for c in self.e.calls() if not c.startswith("efibootmgr -v")], [])
-        self.e.save_conf(RAGO_SWITCH_WINDOWS_ESP_PARTUUID=WIN_PU)
         self.assertEqual(self.e.main(*GO), 0)
         self.assertEqual(self.e.efi_state()["next"], "0001")
+
+    def test_only_player_windows_blocked(self):
+        # Cas de la Victus : micro-Windows absent, seul le Windows du joueur existe.
+        st = self.e.efi_state()
+        st["entries"] = {"0003": ["Windows Boot Manager", OTHER_PU, "\\EFI\\Microsoft\\Boot\\bootmgfw.efi"],
+                         "0005": ["Rago OS", LINUX_PU, "\\EFI\\systemd\\shimx64.efi"]}
+        with open(self.e.efi, "w") as f:
+            json.dump(st, f)
+        self.assertEqual(self.e.main(*GO), 3)
+        self.assertIn("autre disque", self.e.output)
+        self.assertEqual([c for c in self.e.calls() if not c.startswith("efibootmgr -v")], [])
+        self.assertIsNone(self.e.efi_state()["next"])
 
     def test_pending_blocks_second_switch(self):
         self.assertEqual(self.e.main(*GO), 0)
