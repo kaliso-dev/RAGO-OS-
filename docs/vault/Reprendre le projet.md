@@ -49,6 +49,40 @@ maj: 2026-12-18
 
 Avant cela, regarder la boucle de `systemd-logind` (capot fermé et veille masquée) décrite dans [[État actuel]].
 
+## Plan détaillé (`docs/plan/` du dépôt)
+- `Rago_OS_Pro_Build_Bible.md` — **la bible v7**, le plan d'ingénierie complet :
+  - mode d'emploi et bloc de contexte (partie 0) ;
+  - architecture à 2 couches (partie 1) ;
+  - chaque module M0 à M14 : objectif, fichiers, tests (partie 2) ;
+  - orchestration (partie 3), prérequis (partie 4), R&D et premium (partie 5).
+- `Rago_Prompts_Sequence.md` — **le plan ultra détaillé du code, module par module** : le « bloc contexte permanent » à coller en tête de chaque session, puis un prompt par module (phases A, B et C).
+- `Rago_Etude_Fast_OS_Switch.md` — étude du switch Linux ⇄ micro-Windows : le POST qu'on ne peut pas sauter, les 3 postes de latence (hibernation, POST, démarrage de Windows), les innovations, le budget de temps et le banc d'essai. Sert à [[M6 Fast OS Switch]] et [[M8 Optimisation switch]].
+- `Rago_Etude_Micro_Windows.md` — anatomie de Windows : ce qu'on retire et jusqu'où, les exigences des anti-triche (Vanguard On-Demand), la méthode de construction. Sert à [[M5 Micro-Windows]].
+- `Rago_Innovations_Avancees.md` — innovations notées de ✅ à 🏭 :
+  - partie A, casser les limites du switch : coordinateur UEFI, modes Rapide / Préservé, gel de frame, coreboot ;
+  - partie B, performances : canal launcher → ordonnanceur, routage X3D / P-cores, profils par jeu.
+  - Voir [[Innovations avancées]].
+- `Rago_Etude_Marche.md` — étude de marché : concurrence, taille du marché, risques, monétisation, verdict. Voir [[Marché]] et [[Monétisation]].
+
+**Prochain module à coder : M6, après la fusion de la PR #9 (M7).**
+- **Entrée exacte de `Rago_Prompts_Sequence.md`** : sous `# PHASE B`, la section `## M6 — Fast OS Switch (modes + continuité visuelle)`.
+  - Coller d'abord le `## 🔑 BLOC CONTEXTE PERMANENT`, puis le bloc de code de cette section.
+- **Référence de la bible** : `# PARTIE 2 — MODULES` › `## M6 — Fast OS Switch (modes Rapide/Préservé, continuité visuelle)`.
+- **À croiser avant de coder** : [[M6 Fast OS Switch]] et [[Questions ouvertes]].
+  - RAGO-COMM et le shell provisoire existent déjà grâce à [[M5 Micro-Windows]].
+  - Le choix entre `BootNext` et l'entrée à usage unique de systemd-boot, partagée avec [[M4 Updates A-B]], est encore ouvert.
+  - M6 se fait avec Sofiene (module dur).
+
+**Ordre restant : M6 → M8 → M9 → M10 → M11 → M12 → M13.** Sections correspondantes de `Rago_Prompts_Sequence.md` :
+- `## M8 — Optimisation du switch` (phase B) ;
+- `## M9 — Énergie/thermique GPU` (phase C) ;
+- `## M10 — Télémétrie Rust` ;
+- `## M11 — Rago UI (Tauri v2)` ;
+- `## M12 — Installateur & migration` ;
+- `## M13 — Build ISO`.
+
+La ligne « Ordre : M0 → … → M6 → M7 → … » en tête de ce fichier est périmée. Sofiene a décidé le 14/11 de faire M7 **avant** M6 ([[Décisions]]).
+
 ## Règles
 - **Rien poussé ni modifié sans la demande explicite de Sofiene.** On travaille par branche + PR ; « fusionne » de Sofiene = accord pour fusionner.
 - **Paquets** : `pacman -S --needed` uniquement ; jamais `pacman -Sy` seul ni `pacman -Syu`.
