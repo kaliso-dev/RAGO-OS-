@@ -58,6 +58,14 @@ Réglages : env > `~/.config/rago/proton-layer.conf` > `/etc/rago/proton-layer.c
 - Tout d'un coup : `host/tests/run_m2_tests.sh` (sans root) ; `--chroot` ajoute le test avec les vrais paquets (root).
 - `shellcheck` propre sur tous les scripts.
 
+## Corrigé le 19/12 avant l'installation sur la Victus (branche locale `claude/m2-correctifs-deps`, pas poussée)
+Trois défauts trouvés à la lecture du code, avant toute installation :
+1. **`deps --enable-32bit` lançait `pacman -Sy`** sur les miroirs (interdit : la base devient plus récente que le système, donc mise à jour partielle ; la base de la Victus date du 12/12). Désormais, sur Arch, `deps` prend les paquets dans **l'archive Arch** (`archive.archlinux.org/repos/AAAA/MM/JJ`) du jour de la dernière mise à jour complète (lu dans `/var/log/pacman.log`, sinon la date de la base) : mêmes versions que le système. Le `pacman.conf` de l'archive est un fichier temporaire, `/etc/pacman.conf` garde ses miroirs. Option `--arch-snapshot auto|AAAA/MM/JJ|none` (`none` = miroirs sans resynchroniser ; refusé si multilib reste à activer). Fonctions `rago_pl_arch_snapshot_date` et `rago_pl_pacman_snapshot_conf` dans `host/lib/rago_proton_lib.sh`.
+2. **Pilote Vulkan 32 bits** : `steam` dépend de `lib32-vulkan-driver` ; avec `--noconfirm`, pacman prend le premier fournisseur, `lib32-nvidia-utils`, qui tire `nvidia-utils` et sa liste noire de `nouveau` (vérifié dans la base Arch du 12/12). `deps` demande maintenant les pilotes des GPU présents (`rago_pl_arch_vulkan_pkgs` : amdgpu → `vulkan-radeon` + `lib32-vulkan-radeon`, nouveau → `vulkan-nouveau` + `lib32-vulkan-nouveau`, i915 / xe → Intel, nvidia → `nvidia-utils`, aucun → `vulkan-swrast`), et `ttf-liberation` si aucune police ne fournit `ttf-font`.
+3. **`lock` aurait épinglé les fichiers ARM** : les releases récentes de Proton-GE (GE-Proton11-19, 14/12) et de Heroic (v2.22.4) publient aussi des fichiers aarch64 / arm64, listés en premier, et `lock` prenait le premier fichier qui finit par `.tar.gz` / `.pacman`. Il les écarte désormais.
+
+Tests (sur la Victus, sans root, dans `/tmp`, effacé ensuite) : `host/tests/test_proton_lib.sh` **105/105** (11 nouveaux), `host/tests/test_proton_sysroot.sh` **69/69** (5 nouveaux : `lock` contre une fausse API GitHub avec fichiers ARM en tête). `shellcheck` pas lancé (absent du Mac et de la Victus). Le chemin `deps` sur l'archive n'est testé que par ses fonctions : le vrai essai sera l'installation.
+
 ## Pas encore testé — EN ATTENTE DE MATÉRIEL
 - La session gamescope démarrée (impossible sans GPU, voir plus haut), puis affichage plein écran, VRR, HDR, tearing en jeu et `--rt` sur un vrai écran / GPU.
 - mangoapp (HUD de la session) : absent du paquet mangohud d'Ubuntu 25.10, la session part alors sans HUD (MangoHud par jeu à la place).

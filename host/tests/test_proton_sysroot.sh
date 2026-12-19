@@ -182,5 +182,27 @@ check "user : gamemode.ini du joueur signalé" oui "$(yes_ grep -q 'pin_cores=ye
 HOME="$H" XDG_CONFIG_HOME="$H/.config" XDG_STATE_HOME="$H/.local/state" RAGO_ALLOW_ROOT_USER=1 bash "$setup" user --remove >/dev/null 2>&1
 check "user --remove : hook retiré" non "$(yes_ grep -q 'rago-launch' "$H/.local/share/Steam/userdata/42/config/localconfig.vdf")"
 
+# --- lock : jamais les fichiers ARM (les releases récentes en publient d'abord) -------------
+A="$tmp/api"; F="$tmp/files"
+mkdir -p "$A/repos/GloriousEggroll/proton-ge-custom/releases" "$A/repos/Heroic-Games-Launcher/HeroicGamesLauncher/releases" "$F"
+for n in GE-Proton11-19-aarch64.tar.gz GE-Proton11-19-x86_64.tar.gz Heroic-2.22.4-linux-aarch64.pacman Heroic-2.22.4-linux-x64.pacman Heroic-2.22.4-linux-arm64.deb Heroic-2.22.4-linux-amd64.deb; do
+	echo "$n" > "$F/$n"
+done
+for a in aarch64 x86_64; do
+	(cd "$F" && sha512sum "GE-Proton11-19-$a.tar.gz") > "$F/GE-Proton11-19-$a.sha512sum"
+done
+asset() { printf '{"name":"%s","browser_download_url":"file://%s/%s"}' "$1" "$F" "$1"; }
+printf '{"tag_name":"GE-Proton11-19","assets":[%s,%s,%s,%s]}' "$(asset GE-Proton11-19-aarch64.sha512sum)" "$(asset GE-Proton11-19-aarch64.tar.gz)" \
+	"$(asset GE-Proton11-19-x86_64.sha512sum)" "$(asset GE-Proton11-19-x86_64.tar.gz)" > "$A/repos/GloriousEggroll/proton-ge-custom/releases/latest"
+printf '{"tag_name":"v2.22.4","assets":[%s,%s,%s,%s]}' "$(asset Heroic-2.22.4-linux-aarch64.pacman)" "$(asset Heroic-2.22.4-linux-arm64.deb)" \
+	"$(asset Heroic-2.22.4-linux-amd64.deb)" "$(asset Heroic-2.22.4-linux-x64.pacman)" > "$A/repos/Heroic-Games-Launcher/HeroicGamesLauncher/releases/latest"
+printf 'proton-ge PENDING PENDING PENDING\nheroic-pacman PENDING PENDING PENDING\nheroic-deb PENDING PENDING PENDING\n' > "$tmp/lock-arm.lock"
+RAGO_GITHUB_API="file://$A" RAGO_PROTON_LOCK="$tmp/lock-arm.lock" bash "$setup" lock >/dev/null 2>&1
+check "lock : code" 0 $?
+check "lock : Proton-GE x86_64" "file://$F/GE-Proton11-19-x86_64.tar.gz" "$(awk '$1 == "proton-ge" { print $3 }' "$tmp/lock-arm.lock")"
+check "lock : empreinte de l'archive x86_64" "sha512:$(sha512sum "$F/GE-Proton11-19-x86_64.tar.gz" | cut -d' ' -f1)" "$(awk '$1 == "proton-ge" { print $4 }' "$tmp/lock-arm.lock")"
+check "lock : Heroic .pacman x64" "file://$F/Heroic-2.22.4-linux-x64.pacman" "$(awk '$1 == "heroic-pacman" { print $3 }' "$tmp/lock-arm.lock")"
+check "lock : Heroic .deb amd64" "file://$F/Heroic-2.22.4-linux-amd64.deb" "$(awk '$1 == "heroic-deb" { print $3 }' "$tmp/lock-arm.lock")"
+
 printf '%d tests OK, %d échec(s)\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
