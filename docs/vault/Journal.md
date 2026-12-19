@@ -1,7 +1,7 @@
 ---
 type: pilotage
 tags: [journal]
-maj: 2026-12-18
+maj: 2026-12-19
 ---
 # Journal
 
@@ -61,3 +61,4 @@ Une ligne datée par événement marquant. Retour à [[Projet]].
     - journal réduit de 4 Go à 164 Mo à 18:05.
   - **BIOS** vérifié par `dmidecode` : AMI F.18 du 25/07/2023. Le vault était juste.
   - **Option A du Secure Boot** datée du 12/12 (historique du fil de Claude) et reformulée : « Option A retenue : shim-signed-bin (shim signé Microsoft) + MOK, Rago OS par défaut ».
+- **19/12/2026** — **Secure Boot validé sur la Victus** ([[Sécurité et boot]]). Diagnostic en lecture seule (10:15) : db HP avec les autorités Microsoft 2011 et 2023, shim 16.1-7 signé par les deux, absent de la dbx, pas de shim Fedora plus récent. Essai de Rago (17:50) : l'écran bleu vient de shim, qui refuse systemd-boot puis ouvre MokManager. Cause : la clé MOK portait l'EKU 1.3.6.1.4.1.2312.16.1.2 (« modules seulement »), refusée par shim. Sur l'accord de Rago (« tu peux tout faire direct »), correction de `build_rago_kernel.sh` (branche locale `claude/secureboot-mok-eku-19-12`), nouvelle clé MOK (`mok-rotate`), noyau et systemd-boot signés de nouveau, inscription dans MokManager, Secure Boot activé : **`m0_hardware_test.sh` = PASS** (18:45). Faux échec du test corrigé en route (`mokutil` sort en code non nul sous `pipefail`). Ancienne clé retirée de la MokList (18:50), Secure Boot toujours actif.
