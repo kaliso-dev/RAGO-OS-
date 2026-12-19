@@ -27,6 +27,7 @@ Pour repartir vite : [[Reprendre le projet]]. Voir aussi [[Prochaines étapes]],
 | #14 | M6 Fast OS Switch + vault (branche `claude/m6-fast-os-switch`, empilée sur #13 : fusionner #13 d'abord) | ouverte le 18/12 |
 | #15 | correctifs [[M1 Tuning hôte]] (zswap en double, disques USB en mq-deadline), branche `claude/m1-correctifs-victus` | fusionnée le 19/12 (commit de fusion `77cdb7b`) |
 | #16 | vault M1 sur la Victus, fusionnée dans la branche de la #14 (pas dans `main`) | fusionnée le 19/12 (`43a4905`) |
+| #18 | [[M1 Tuning hôte]] : économie d'énergie du Wi-Fi coupée par défaut (cause des pics de ≈ 3,3 ms, [[Pics de latence Victus]]), branche `claude/m1-wifi-economie-energie` ; installée sur la Victus le 19/12 (`verify` 37 OK) | fusionnée le 19/12 (commit de fusion `078e83b`) |
 | #12 | vault du 18/12 au soir (boucle de logind arrêtée, BIOS vérifié, option A datée du 12/12), branche `claude/vault-logind-bios-option-a-18-12` | fusionnée le 18/12 (commit de fusion `0c4506e`) |
 
 ## Tableau des modules
@@ -66,7 +67,7 @@ Pour repartir vite : [[Reprendre le projet]]. Voir aussi [[Prochaines étapes]],
   - p99 de 5 à 8 µs ;
   - p99.9 de 7 à 12 µs ;
   - une seule passe sort du lot (série du 16/12 à 02:21, rt-3) : p99 13 µs, p99.9 22 µs ;
-  - max ≈ 3,3 ms ;
+  - max ≈ 3,3 ms (19/12 : venait de l'économie d'énergie du Wi-Fi ; coupée, max 136–366 µs et 0 pic > 1 ms, voir [[Pics de latence Victus]]) ;
   - environ 200 à 240 pics > 1 ms par passe de 5 min ;
   - hwlatdetect : 0 dépassement ;
   - **other = rt sous scx_rago**.

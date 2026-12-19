@@ -14,7 +14,7 @@ maj: 2026-12-18
   - Il reste à coder, dans l'ordre : M6 → M8 → M9 → M10 → M11 → M12 → M13.
 - **Matériel** : seul [[M0 Noyau scx_rago]] a tourné sur une vraie machine (VictusHP, SSD externe).
   - Le noyau `6.18.13-rago` et scx_rago marchent.
-  - Latence : moyenne ≈ 4,2 µs ; 99,98 % des réveils ≤ 25 µs ; pics de 2 à 3,3 ms qui viennent de la plateforme.
+  - Latence : moyenne ≈ 4,2 µs ; 99,98 % des réveils ≤ 25 µs ; les pics de 2 à 3,3 ms venaient de l'économie d'énergie du Wi-Fi (trouvé le 19/12, [[Pics de latence Victus]]) : coupée, 0 pic > 1 ms et max ≈ 0,4 ms.
 - **Secure Boot** : le firmware HP refuse le shim Fedora 16.1, donc Secure Boot est désactivé. Option A retenue le 12/12 : shim-signed-bin (shim signé Microsoft) + MOK, Rago OS par défaut. Le diagnostic du refus (étape B) n'est pas fini. Voir [[Sécurité et boot]].
 - **Non commité** (sur la Victus seulement) : `kernel/patches/sources.lock` (6.18.13) et `kernel/patches/local/0001-x86-boot-compressed-disable-jump-tables.patch`.
 
