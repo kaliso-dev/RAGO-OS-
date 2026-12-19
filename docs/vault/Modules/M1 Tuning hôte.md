@@ -90,7 +90,7 @@ statut: EN COURS
 
 - hwlatdetect : 0 dépassement.
 - **Conclusion** : identique à `deep` et à M0. Les pics ne viennent pas des C-states, du moins sous charge (la charge `fake_game` occupe les 12 threads, les cœurs dorment peu). `shallow` n'apporte rien en latence et chauffe plus au repos : **le défaut `deep` reste le bon choix** côté latence ; le 1 % low (M2) tranchera pour les jeux.
-- **État laissé sur la Victus** : M1 en `shallow` (mémorisé dans `/etc/rago/host-tuning.conf`), en attendant l'avis de Sofiene pour revenir à `deep`.
+- **Décision (19/12)** : `deep` par défaut pour toutes les machines ([[Décisions]]). Victus remise en `deep` le 19/12 à 01:33 (`install --cstates deep`, `verify` 35 OK, `cpu_dma_latency` = 2000000000).
 
 ## Critère de test sur matériel (à faire par Sofiene)
 1. `sudo host/setup_host_tuning.sh deps` puis `sudo host/setup_host_tuning.sh install` ; si le noyau Rago est installé : `sudo kernel/build_rago_kernel.sh bootloader` et redémarrer.
