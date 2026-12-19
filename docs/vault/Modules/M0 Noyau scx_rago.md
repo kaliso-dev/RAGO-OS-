@@ -15,7 +15,7 @@ statut: EN COURS (testé sur matériel, Secure Boot compris)
 - `kernel/lib/rago_kernel_lib.sh` — fonctions pures du build (niveau x86-64, vérification de config, ligne de commande, entrée systemd-boot ; depuis M4 : `rago_ab_mode`, `rago_is_sdboot`).
 - `kernel/config/rago-gaming.config` — fragment de config documenté (vérifié ligne par ligne après le build de la config).
 - `kernel/config/rago-keep.config` — ce que `localmodconfig` ne doit jamais retirer (GPU, USB, réseau, stockage, hibernation).
-- `kernel/patches/sources.lock` — sources épinglées (tarball 6.18, config et patchs CachyOS, sha256). **Dans `main`, il est toujours en `PENDING`.** Sur la Victus, il est épinglé mais pas commité : 6.18.13, commits CachyOS `505aef2086e584ba683a5ac1cb8ed8252fea2cfd` (patchs) et `39737576a25091a3c4ca00729b769a1f92ec98d5` (config `linux-cachyos-lts/config`).
+- `kernel/patches/sources.lock` — sources épinglées (tarball 6.18, config et patchs CachyOS, sha256). **Épinglé dans `main` depuis le 19/12 (PR #23)** : 6.18.13, commits CachyOS `505aef2086e584ba683a5ac1cb8ed8252fea2cfd` (patchs) et `39737576a25091a3c4ca00729b769a1f92ec98d5` (config `linux-cachyos-lts/config`).
 - `kernel/patches/README.md`.
 - `kernel/patches/local/` : vide dans `main`. Sur la Victus, il contient `0001-x86-boot-compressed-disable-jump-tables.patch` (patch de Nathan Chancellor, pas commité). Sans lui, le Clang / LLD 23 d'Arch fait échouer le lien de l'image compressée : `ld.lld: error: Unexpected run-time relocations (.rela) detected!`.
 - `kernel/scx/scx_rago/` — fork de scx_lavd 1.1.4 ; ajouts : `src/bpf/rago.bpf.c`, `src/bpf/rago.bpf.h`, `src/bpf/rago_intf.h`, `src/rago.rs`, accroches `RAGO:` dans le code lavd. Explication : `kernel/scx/scx_rago/RAGO_FORK.md`.

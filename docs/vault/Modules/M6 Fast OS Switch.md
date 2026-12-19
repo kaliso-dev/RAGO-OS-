@@ -6,7 +6,7 @@ statut: EN COURS
 ---
 # M6 Fast OS Switch
 
-> Phase B. Statut : **EN COURS** — première version codée le 18/12 sur la branche locale `claude/m6-fast-os-switch` (**pas poussée** : le chef veut être consulté avant tout push). Côté Linux testé sans matériel (faux firmware, faux /proc et /sys) ; côté Windows **jamais exécuté**, validé seulement par lecture ; **jamais testé sur matériel**. Retour à [[Projet]], carte [[Architecture]] et [[Fast OS Switch]].
+> Phase B. Statut : **EN COURS** — première version codée le 18/12, **dans `main` depuis le 19/12** (PR #22). Côté Linux testé sans matériel (faux firmware, faux /proc et /sys) ; côté Windows **jamais exécuté**, validé seulement par lecture ; **jamais testé sur matériel**. Retour à [[Projet]], carte [[Architecture]] et [[Fast OS Switch]].
 
 **Objectif.** La bascule vers le micro-Windows ([[M5 Micro-Windows]]) pour un jeu à anti-triche strict : clic dans Rago, le jeu s'ouvre en plein écran sans bureau ni connexion Windows, et sa fermeture ramène dans Rago. Pas de VM, aucune dissimulation.
 
