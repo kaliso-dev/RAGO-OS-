@@ -28,6 +28,7 @@ Pour repartir vite : [[Reprendre le projet]]. Voir aussi [[Prochaines étapes]],
 | #15 | correctifs [[M1 Tuning hôte]] (zswap en double, disques USB en mq-deadline), branche `claude/m1-correctifs-victus` | fusionnée le 19/12 (commit de fusion `77cdb7b`) |
 | #16 | vault M1 sur la Victus, fusionnée dans la branche de la #14 (pas dans `main`) | fusionnée le 19/12 (`43a4905`) |
 | #18 | [[M1 Tuning hôte]] : économie d'énergie du Wi-Fi coupée par défaut (cause des pics de ≈ 3,3 ms, [[Pics de latence Victus]]), branche `claude/m1-wifi-economie-energie` ; installée sur la Victus le 19/12 (`verify` 37 OK) | fusionnée le 19/12 (commit de fusion `078e83b`) |
+| #26 | [[M2 Couche Proton]] : `deps` sans `pacman -Sy` (archive Arch), pilotes Vulkan explicites, `lock` sans fichiers ARM ; branche `claude/m2-correctifs-deps` | fusionnée le 19/12 (commit de fusion `cf9145b`) |
 | #12 | vault du 18/12 au soir (boucle de logind arrêtée, BIOS vérifié, option A datée du 12/12), branche `claude/vault-logind-bios-option-a-18-12` | fusionnée le 18/12 (commit de fusion `0c4506e`) |
 
 ## Tableau des modules
