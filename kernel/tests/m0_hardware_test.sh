@@ -164,7 +164,7 @@ if command -v mokutil >/dev/null; then
 		fail "Secure Boot non actif ($sb)"
 	fi
 	if [ -f "$MOK_DIR/MOK.cer" ]; then
-		if mokutil --test-key "$MOK_DIR/MOK.cer" 2>&1 | grep -q "already enrolled"; then
+		if rago_mok_enrolled "$MOK_DIR/MOK.cer"; then
 			pass "clé MOK Rago inscrite"
 		else
 			fail "clé MOK Rago non inscrite (build_rago_kernel.sh mok-enroll)"

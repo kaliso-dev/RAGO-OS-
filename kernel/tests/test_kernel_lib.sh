@@ -203,5 +203,18 @@ else
 	echo "openssl absent : tests de la clé MOK sautés"
 fi
 
+# --- clé MOK inscrite : les deux réponses de mokutil --test-key --------------------------
+mkdir -p "$tmp/bin"
+# Le faux mokutil sort en code 1 même quand la clé est inscrite (comme celui de la Victus),
+# et les tests tournent sous pipefail, comme build_rago_kernel.sh et m0_hardware_test.sh.
+fake_mokutil() { printf '#!/bin/sh\necho "$1 %s" >&2\nexit 1\n' "$1" > "$tmp/bin/mokutil"; chmod +x "$tmp/bin/mokutil"; }
+set -o pipefail
+fake_mokutil "is already enrolled"
+PATH="$tmp/bin:$PATH" check_rc "MOK inscrite (Secure Boot inactif)" 0 rago_mok_enrolled "$tmp/x.cer"
+fake_mokutil "is already in the built-in trusted keyring"
+PATH="$tmp/bin:$PATH" check_rc "MOK inscrite (Secure Boot actif, trousseau du noyau)" 0 rago_mok_enrolled "$tmp/x.cer"
+fake_mokutil "is not enrolled"
+PATH="$tmp/bin:$PATH" check_rc "MOK pas inscrite" 1 rago_mok_enrolled "$tmp/x.cer"
+
 echo "test_kernel_lib : $pass réussis, $fail échoués"
 [ "$fail" -eq 0 ]

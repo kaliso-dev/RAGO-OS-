@@ -227,3 +227,15 @@ rago_mok_modsign_only() {
 		openssl x509 -inform der -in "$1" -noout -text 2>/dev/null) || return 2
 	printf '%s\n' "$txt" | grep -q '1\.3\.6\.1\.4\.1\.2312\.16\.1\.2'
 }
+
+# rago_mok_enrolled <certificat DER> : vrai (0) si la clé est dans la MokList.
+# La réponse est lue dans une variable, pas dans un tube : sous « set -o pipefail »,
+# le code retour de mokutil (non nul même quand la clé est inscrite, selon la
+# version) faisait échouer « mokutil | grep » (constaté sur la Victus le 19/12/2026).
+# « already in the built-in trusted keyring » : réponse possible quand le noyau a
+# chargé la clé dans son trousseau.
+rago_mok_enrolled() {
+	local out
+	out=$(mokutil --test-key "$1" 2>&1) || true
+	printf '%s\n' "$out" | grep -qE 'already enrolled|already in the built-in trusted keyring'
+}

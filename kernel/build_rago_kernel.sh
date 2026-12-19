@@ -443,7 +443,7 @@ step_mok_enroll() {
 	need_root mok-enroll
 	command -v mokutil >/dev/null || die "mokutil absent"
 	[ -f "$MOK_DIR/MOK.cer" ] || [ "$dry_run" = 1 ] || die "pas de clé : lancer « mok-gen »"
-	if [ "$dry_run" = 0 ] && mokutil --test-key "$MOK_DIR/MOK.cer" 2>&1 | grep -q "already enrolled"; then
+	if [ "$dry_run" = 0 ] && rago_mok_enrolled "$MOK_DIR/MOK.cer"; then
 		log "clé MOK déjà inscrite"
 		return
 	fi
@@ -481,7 +481,7 @@ step_mok_delete_old() {
 	local c n=0
 	for c in "$MOK_DIR"/retiree-*/MOK.cer; do
 		[ -f "$c" ] || continue
-		if mokutil --test-key "$c" 2>&1 | grep -q "already enrolled"; then
+		if rago_mok_enrolled "$c"; then
 			log "retrait demandé : $c"
 			run mokutil --delete "$c"
 			n=$((n + 1))
