@@ -20,11 +20,11 @@
 # Version et commit : À VÉRIFIER au moment de l'épinglage (le patchset doit
 # viser exactement la même version mineure que le tarball).
 
-KERNEL_VERSION=6.18.44
-PATCHES_REF=@PATCHES_REF@
-CONFIG_REF=@CONFIG_REF@
+KERNEL_VERSION=6.18.13
+PATCHES_REF=505aef2086e584ba683a5ac1cb8ed8252fea2cfd
+CONFIG_REF=39737576a25091a3c4ca00729b769a1f92ec98d5
 
-linux-6.18.44.tar.xz https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.44.tar.xz PENDING
-config-cachyos https://raw.githubusercontent.com/CachyOS/linux-cachyos/@CONFIG_REF@/linux-cachyos/config PENDING
-0001-cachyos-base-all.patch https://raw.githubusercontent.com/CachyOS/kernel-patches/@PATCHES_REF@/6.18/all/0001-cachyos-base-all.patch PENDING
-0002-bore-cachy.patch https://raw.githubusercontent.com/CachyOS/kernel-patches/@PATCHES_REF@/6.18/sched/0001-bore-cachy.patch PENDING
+linux-6.18.13.tar.xz https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.13.tar.xz ed2c3c55fd38e6836c094fce356f2567f9516130b73354a29857960368c5687f
+config-cachyos https://raw.githubusercontent.com/CachyOS/linux-cachyos/39737576a25091a3c4ca00729b769a1f92ec98d5/linux-cachyos-lts/config ef52f7edce034f387f38242c20bad9be72dc7682864530a395538e06404118fb
+0001-cachyos-base-all.patch https://raw.githubusercontent.com/CachyOS/kernel-patches/505aef2086e584ba683a5ac1cb8ed8252fea2cfd/6.18/all/0001-cachyos-base-all.patch 57c2e0f07f03fff68a00f47f48ae998d0f3aa7fed22736e0aeecaa26bc017c3c
+0002-bore-cachy.patch https://raw.githubusercontent.com/CachyOS/kernel-patches/505aef2086e584ba683a5ac1cb8ed8252fea2cfd/6.18/sched/0001-bore-cachy.patch a25822e41dc771c79b9e67c3e1fe4d34a4a39234a2024b1345cfd008b0630727
