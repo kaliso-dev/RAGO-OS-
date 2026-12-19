@@ -33,7 +33,7 @@ statut: EN COURS
 | Tampons réseau | rmem/wmem max 16 Mio, défaut 1 Mio, tcp_rmem/wmem, udp min | sysctl |
 | File réseau | `fq_codel` | sysctl |
 | `kernel.split_lock_mitigate` | 0, documenté dans le fichier (perf des jeux Proton contre un déni de service local possible) ; ignoré si le CPU n'a pas la clé | sysctl |
-| E/S | NVMe `none` (ou `--nvme-scheduler mq-deadline`), SSD SATA/eMMC `mq-deadline`, HDD `bfq` | udev |
+| E/S | NVMe `none` (ou `--nvme-scheduler mq-deadline`), SSD SATA/eMMC `mq-deadline`, HDD `bfq`, tout disque en USB `mq-deadline` (19/12) | udev |
 | zram | moitié de la RAM, max 8 Gio, zstd, priorité 100 ; jamais utilisé pour l'hibernation ([[M8 Optimisation switch]] a son swap NVMe) ; zswap coupé (pas de double compression) | zram-generator + `zswap.enabled=0` |
 | IRQ | `threadirqs` ; irqbalance actif ; `--irq-ban LISTE` optionnel (CPU évités par les IRQ, sans isoler les tâches) | `RAGO_CMDLINE_EXTRA` de `/etc/rago/kernel.conf` (M0) + irqbalance |
 | power-profiles-daemon | arrêté (il se battrait avec tuned), remis à la désinstallation ; `--keep-ppd` pour le garder | systemd |
@@ -55,7 +55,7 @@ statut: EN COURS
 - `kernel.conf` : `RAGO_CMDLINE_EXTRA="usb-storage.quirks=0bda:9210:u threadirqs zswap.enabled=0"` (le correctif USB y était déjà, [[État actuel]]).
 - **Redémarrage** le 19/12 à 00:00:45, sans rien taper au menu. Après : `verify` = **0** (34 OK, 1 ignoré sans root : `/dev/cpu_dma_latency`), `threadirqs` actif (51 threads `irq/`), tuned `rago-gaming`, gouverneur `performance`, `platform_profile` passé de `balanced` à `performance`, irqbalance actif, scx_rago chargé, 0 erreur d'E/S.
 - Avant M1, le gouverneur était **déjà** `performance` (réglé ailleurs, origine non cherchée) ; `platform_profile` était `balanced`.
-- **Défauts vus en vrai** (à corriger par PR, avec l'accord de Sofiene) :
+- **Défauts vus en vrai**, **corrigés le 19/12** sur la branche `claude/m1-correctifs-victus` (commit `4209882`, accord de Sofiene : « oui fait les corrections et si tout est bon tu push ») : un jeton déjà dans `RAGO_CMDLINE` n'est plus ajouté (et l'ancien doublon est retiré à la réinstallation) ; les disques derrière un pont USB (`SUBSYSTEMS=="usb"` dans la règle udev, chemin `/sys` sous `usbN` dans `verify`) passent en `mq-deadline`, rotatifs ou non. Tests sur la Victus dans `/tmp` : `test_host_lib.sh` 108/108, `test_setup_sysroot.sh` 96/96 (1 sauté : « sans tuned-adm », impossible quand tuned est installé), `udevadm verify` OK, détection USB juste sur le vrai `/sys` (`sda` = usb → mq-deadline). Pas encore réinstallé sur la Victus (le doublon disparaîtra à la prochaine installation, avec bootloader + redémarrage). Détail :
   - `zswap.enabled=0` ajouté dans `RAGO_CMDLINE_EXTRA` alors qu'il est déjà dans `RAGO_CMDLINE` : il apparaît deux fois sur la ligne de démarrage (sans effet). Le script ne regarde que `RAGO_CMDLINE_EXTRA`.
   - Le SSD externe `sda` reçoit `bfq` : le boîtier USB (RTL9210) se déclare rotatif, donc il est pris pour un disque dur. Sans effet sur une vraie installation NVMe, mais la règle udev pourrait regarder le transport USB.
 
