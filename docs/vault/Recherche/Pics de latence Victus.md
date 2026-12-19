@@ -19,7 +19,21 @@ Avec le protocole de M0 (hwlatdetect 5 min, puis 3 × cyclictest rt + other sous
 - IRQ au repos (10 s) : rtw89_pci (Wi-Fi) ≈ 70/s, amdgpu ≈ 15/s, ACPI (IRQ 9) ≈ 5/s. Le GPU NVIDIA (nouveau) est en runtime suspend et se réveille de temps en temps.
 - Piste en tête (pas prouvée) : le travail périodique de 2 s du pilote Wi-Fi rtw89 (RTL8852AE), qui lit des registres de la carte. Une lecture de registre sur un lien PCIe en économie d'énergie bloque le cœur sans qu'on puisse le préempter. Autres suspects : amdgpu, nouveau, ACPI.
 
+## 19/12/2026, 02:15 — trace root : la cause est le Wi-Fi
+- `/tmp/rago-trace.sh` lancé par Rago (sudo), 12 s au repos ; sortie dans `/tmp/rago-trace/` sur la Victus (`trace.txt`, `probe.txt`). Traceur remis comme avant.
+- **Chaque blocage commence à la microseconde près avec un travail `cfg80211_wiphy_work` (pile Wi-Fi, pilote rtw89) qui dure ≈ 11 ms, toutes les 2 s, sur le cœur bloqué** :
+
+| début du travail | cœur | durée | blocage vu par la sonde |
+|---|---|---|---|
+| 1320,802013 s | 2 | 11,12 ms | CPU 2 dès 1320,802011 (5,0 ms), puis CPU 3 et 4 |
+| 1322,786013 s | 5 | 10,94 ms | CPU 5 dès 1322,786163 (7,2 ms), CPU 4 |
+| 1324,771013 s | 6 | 11,10 ms | CPU 6 dès 1324,771189 (5,9 ms), CPU 7, CPU 2 |
+
+- Le travail de 2 s est celui de rtw89 (suivi périodique de la carte RTL8852AE) ; pendant ces ≈ 11 ms, une partie tourne sans pouvoir être préemptée. La fonction exacte n'est pas encore nommée.
+- Autres travaux vus, sans lien avec les blocages : `commit_work` (affichage amdgpu, 1,5 ms toutes les 0,5 s, préemptible), écritures ext4 sur le SSD USB (pas aux mêmes instants).
+- **Conclusion** : les pics de ≈ 3,3 ms de M0 / M1 viennent très probablement du pilote Wi-Fi rtw89, pas du noyau Rago, de scx_rago ni de M1. À confirmer par une mesure sans Wi-Fi.
+
 ## Suite
-1. Trace root de 12 s (`/tmp/rago-trace.sh` : événements workqueue et IRQ avec l'horloge `mono`, sonde en même temps, traceur remis comme avant) pour nommer la fonction qui tourne toutes les 2 s. Lancée à 02:10, le mot de passe sudo n'a pas été tapé (délai dépassé) : à relancer.
-2. Selon la cause, test ciblé (par exemple sans Wi-Fi ou ASPM de la carte coupé, avec l'accord de Rago), puis mesure au protocole M0 pour chiffrer le gain.
+1. ~~Trace root de 12 s~~ (faite à 02:15, voir plus haut) (`/tmp/rago-trace.sh` : événements workqueue et IRQ avec l'horloge `mono`, sonde en même temps, traceur remis comme avant) pour nommer la fonction qui tourne toutes les 2 s. Lancée à 02:10, le mot de passe sudo n'a pas été tapé (délai dépassé) : à relancer.
+2. Confirmer : sonde avec le Wi-Fi coupé 60 s (coupe aussi le SSH, accord de Rago), puis nommer la fonction de rtw89 (function_graph), puis chercher un réglage (économie d'énergie de la carte, ASPM) et mesurer au protocole M0.
 3. Ensuite seulement, si besoin : noyau Rago sans scx_rago, Arch seul.
