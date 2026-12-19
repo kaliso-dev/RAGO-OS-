@@ -6,7 +6,7 @@ statut: EN COURS
 ---
 # M2 Couche Proton
 
-> Phase A. Statut : **EN COURS** — code écrit le 13/11/2026, testé sans matériel (conteneur, chroot Ubuntu 25.10 avec les vrais paquets) ; **jamais testé sur vrai matériel**. Fusionné dans `main` le 13/11 (PR #5). Proton-GE et Heroic restent à épingler (`host/setup_proton_layer.sh lock`, GitHub inaccessible depuis l'environnement de Claude). Affichage, VRR, HDR, tearing, `--rt`, FPS et effet du pré-chauffage : **en attente de matériel**. Retour à [[Projet]], carte [[Architecture]], vue d'ensemble [[Couche Proton]].
+> Phase A. Statut : **EN COURS** — code écrit le 13/11/2026, testé sans matériel (conteneur, chroot Ubuntu 25.10 avec les vrais paquets) ; **jamais testé sur vrai matériel**. Fusionné dans `main` le 13/11 (PR #5). Proton-GE et Heroic **épinglés le 19/12** : GE-Proton11-19 (archive x86_64, sha512 vérifié contre le `.sha512sum` publié et recoupé depuis le Mac) et Heroic v2.22.4 (`.pacman` x64 et `.deb` amd64, sha256), dans `host/proton/sources.lock`. Affichage, VRR, HDR, tearing, `--rt`, FPS et effet du pré-chauffage : **en attente de matériel**. Retour à [[Projet]], carte [[Architecture]], vue d'ensemble [[Couche Proton]].
 
 **Objectif.** Jeu natif Linux d'élite (Proton), avec les accroches profils ([[M14 Profils par jeu]]) et hint ordonnanceur ([[M0 Noyau scx_rago]]), par-dessus la base [[M1 Tuning hôte]].
 
@@ -73,7 +73,7 @@ Tests (sur la Victus, sans root, dans `/tmp`, effacé ensuite) : `host/tests/tes
 - FPS, 1 % low, saccades de compilation de shaders avec / sans pré-chauffage.
 - Un vrai jeu Proton (et un jeu EAC / BattlEye compatible Linux) lancé par Steam avec le hook.
 - Vrai Steam démarré (il se télécharge au premier lancement) : formats `localconfig.vdf` / `config.vdf` réels, fossilize de Steam.
-- Proton-GE et Heroic : pas encore épinglés (`host/setup_proton_layer.sh lock` à lancer avec accès GitHub).
+- Proton-GE et Heroic : épinglés le 19/12 (GE-Proton11-19, Heroic v2.22.4).
 - Base Arch / base Rago : seulement Ubuntu 25.10 testé.
 - **Victus (portable hybride AMD + NVIDIA)** : l'écran interne est sur l'iGPU AMD (DCN 2.1), la RTX 3060 n'a aucun écran. Le pilote d'affichage AMD refuse certaines configurations (vu le 19/12 dans le kwin de l'écran de connexion, voir [[État actuel]], « Écran gris ») : surveiller les mêmes refus avec gamescope (`--hdr-enabled` par défaut, 144 Hz), et vérifier qu'il prend bien le GPU AMD (`vulkan-nouveau` est aussi installé ; sinon `--prefer-vk-device 1002:1638`).
 
