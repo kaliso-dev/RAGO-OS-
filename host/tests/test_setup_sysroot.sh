@@ -66,6 +66,9 @@ make_machine() {
 	for c in 0 1 2 3; do mk "$S/devices/system/cpu/cpu$c/cpufreq/scaling_governor" powersave; done
 	mk "$S/kernel/mm/transparent_hugepage/enabled" "always [madvise] never"
 	mk "$S/module/zswap/parameters/enabled" Y
+	# Une carte Wi-Fi (économie d'énergie active, comme la Victus) et une carte Ethernet.
+	mkdir -p "$S/class/net/wlo1/wireless" "$S/class/net/enp3s0"
+	rm -rf "$T/iw"; mkdir -p "$T/iw"; echo on > "$T/iw/wlo1"
 
 	mk "$P/sys/vm/max_map_count" 65530
 	mk "$P/sys/vm/swappiness" 60
@@ -86,11 +89,11 @@ make_machine() {
 	printf 'Filename\tType\tSize\tUsed\tPriority\n' > "$P/swaps"
 
 	# Services présents ; actifs au départ : power-profiles-daemon.
-	for u in tuned irqbalance power-profiles-daemon systemd-sysctl; do touch "$U/$u.exists"; done
-	touch "$U/power-profiles-daemon.active" "$U/power-profiles-daemon.enabled"
+	for u in tuned irqbalance power-profiles-daemon systemd-sysctl NetworkManager; do touch "$U/$u.exists"; done
+	touch "$U/power-profiles-daemon.active" "$U/power-profiles-daemon.enabled" "$U/NetworkManager.active"
 	echo balanced > "$T/tuned-profile"
 	export RAGO_SYSFS=$S RAGO_PROCFS=$P RAGO_TEST_ROOT=$R RAGO_TEST_UNITS=$U \
-		RAGO_TEST_CALLS="$T/calls" RAGO_TEST_TUNED="$T/tuned-profile"
+		RAGO_TEST_CALLS="$T/calls" RAGO_TEST_TUNED="$T/tuned-profile" RAGO_TEST_IW="$T/iw"
 }
 
 # --- commandes factices -------------------------------------------------------------------------
@@ -184,6 +187,24 @@ trigger)
 *) : ;;
 esac
 EOF
+cat > "$T/bin/iw" <<'EOF'
+#!/usr/bin/env bash
+# iw factice : état d'économie d'énergie par interface dans $RAGO_TEST_IW/<if>.
+echo "iw $*" >> "$RAGO_TEST_CALLS"
+[ "$1" = dev ] || exit 1
+f="$RAGO_TEST_IW/$2"
+[ -e "$f" ] || { echo "command failed: No such device (-19)" >&2; exit 237; }
+case "$3 $4" in
+"get power_save") echo "Power save: $(cat "$f")" ;;
+"set power_save") echo "$5" > "$f" ;;
+*) exit 1 ;;
+esac
+EOF
+cat > "$T/bin/nmcli" <<'EOF'
+#!/usr/bin/env bash
+# nmcli factice : note l'appel.
+echo "nmcli $*" >> "$RAGO_TEST_CALLS"
+EOF
 chmod +x "$T/bin/"*
 export PATH="$T/bin:$PATH"
 
@@ -206,6 +227,10 @@ check "kernel.conf : jetons" "threadirqs zswap.enabled=0" "$(grep '^RAGO_CMDLINE
 check "kernel.conf : reste intact" "$(grep -v EXTRA "$T/kernel.conf.orig")" "$(grep -v EXTRA "$R/etc/rago/kernel.conf")"
 check "host-tuning.conf écrit" deep "$(sed -n 's/^RAGO_CSTATES="\(.*\)"$/\1/p' "$R/etc/rago/host-tuning.conf")"
 check "rien appliqué (--root)" non "$(yes_if test -s "$T/calls")"
+check "Wi-Fi : fichier NetworkManager = celui du dépôt" oui "$(yes_if cmp -s "$here/../networkmanager/90-rago-wifi-powersave.conf" "$R/etc/NetworkManager/conf.d/90-rago-wifi-powersave.conf")"
+check "Wi-Fi : powersave = 2" 1 "$(grep -c '^wifi.powersave = 2$' "$R/etc/NetworkManager/conf.d/90-rago-wifi-powersave.conf")"
+check "Wi-Fi : choix mémorisé" off "$(sed -n 's/^RAGO_WIFI_PS="\(.*\)"$/\1/p' "$R/etc/rago/host-tuning.conf")"
+check "Wi-Fi : --root ne touche pas la carte" on "$(cat "$T/iw/wlo1")"
 
 # Idempotence.
 snap() { (cd "$R" && find . -type f ! -path './var/*' -print0 | sort -z | xargs -0 sha256sum); }
@@ -223,6 +248,11 @@ check "udev : NVMe mq-deadline" 1 "$(grep -c 'nvme.*scheduler}="mq-deadline"' "$
 check "zram retiré" non "$(yes_if test -e "$R/etc/systemd/zram-generator.conf.d/rago.conf")"
 check "kernel.conf : zswap retiré, threadirqs gardé" "threadirqs" "$(grep '^RAGO_CMDLINE_EXTRA=' "$R/etc/rago/kernel.conf" | cut -d'"' -f2)"
 check "irqbalance : CPU évités" "Environment=IRQBALANCE_BANNED_CPULIST=0-1" "$(grep '^Environment' "$R/etc/systemd/system/irqbalance.service.d/rago.conf")"
+run_setup install --wifi-powersave keep
+check "Wi-Fi keep : fichier retiré" non "$(yes_if test -e "$R/etc/NetworkManager/conf.d/90-rago-wifi-powersave.conf")"
+check "Wi-Fi keep : choix mémorisé" keep "$(sed -n 's/^RAGO_WIFI_PS="\(.*\)"$/\1/p' "$R/etc/rago/host-tuning.conf")"
+run_setup install --wifi-powersave off
+check "Wi-Fi off : fichier remis" oui "$(yes_if test -f "$R/etc/NetworkManager/conf.d/90-rago-wifi-powersave.conf")"
 run_setup install
 check "options mémorisées" "rago_force_latency=cstate.id_no_zero:1|3" "$(grep '^rago_force_latency=' "$R/etc/tuned/rago-gaming-variables.conf")"
 run_setup install --cstates deep --nvme-scheduler none --zram --irq-ban none
@@ -230,7 +260,7 @@ check "retour aux défauts : drop-in irqbalance retiré" non "$(yes_if test -e "
 check "retour aux défauts : jetons" "threadirqs zswap.enabled=0" "$(grep '^RAGO_CMDLINE_EXTRA=' "$R/etc/rago/kernel.conf" | cut -d'"' -f2)"
 
 # Options invalides : refusées, rien d'écrit.
-for bad in "--cstates turbo" "--nvme-scheduler bfq" "--irq-ban 7-3" "--irq-ban abc" "--frobnicate"; do
+for bad in "--cstates turbo" "--nvme-scheduler bfq" "--irq-ban 7-3" "--irq-ban abc" "--wifi-powersave on" "--frobnicate"; do
 	snap > "$T/snapA"
 	# shellcheck disable=SC2086  # découpage voulu
 	run_setup install $bad
@@ -327,6 +357,11 @@ check "verify : 0 échec" oui "$(yes_if grep -q ' 0 échec' "$T/verify")"
 check "verify : disque USB attendu en mq-deadline" oui "$(yes_if grep -q 'OK.*E/S sdc : mq-deadline' "$T/verify")"
 check "verify : C-states ignorés (faux /sys)" oui "$(yes_if grep -q 'IGNORÉ.*C-states' "$T/verify")"
 check "verify : split_lock facultatif ignoré" oui "$(yes_if grep -q 'IGNORÉ.*split_lock' "$T/verify")"
+check "Wi-Fi : économie d'énergie coupée tout de suite" off "$(cat "$T/iw/wlo1")"
+check "Wi-Fi : NetworkManager relu" oui "$(yes_if grep -q '^nmcli general reload conf' "$T/calls")"
+check "Wi-Fi : état d'avant noté" "wlo1 on" "$(cat "$R/var/lib/rago/host-tuning/wifi-ps-before")"
+check "Wi-Fi : Ethernet pas touché" non "$(yes_if grep -q 'iw dev enp3s0' "$T/calls")"
+check "verify : Wi-Fi OK" oui "$(yes_if grep -q 'OK.*Wi-Fi wlo1 : économie d.énergie coupée' "$T/verify")"
 
 echo "root=UUID=1234 rw quiet threadirqs zswap.enabled=0" > "$P/cmdline"
 RAGO_VERIFY_LIVE=1 "$setup" --root "$R" verify > "$T/verify" 2>&1
@@ -353,6 +388,19 @@ RAGO_VERIFY_LIVE=1 "$setup" --root "$R" verify > "$T/verify" 2>&1
 check "verify détecte power-profiles-daemon" 1 $?
 rm "$U/power-profiles-daemon.active"
 
+# Économie d'énergie du Wi-Fi revenue (ex. connexion réglée sur powersave=3).
+echo on > "$T/iw/wlo1"
+RAGO_VERIFY_LIVE=1 "$setup" --root "$R" verify > "$T/verify" 2>&1
+check "verify détecte le Wi-Fi en économie d'énergie" 1 $?
+check "verify nomme l'interface" oui "$(yes_if grep -q 'ÉCHEC.*Wi-Fi wlo1' "$T/verify")"
+rm "$U/NetworkManager.active"
+RAGO_VERIFY_LIVE=1 "$setup" --root "$R" verify > "$T/verify" 2>&1
+check "verify signale NetworkManager inactif" oui "$(yes_if grep -q 'ATTENTION.*NetworkManager inactif' "$T/verify")"
+touch "$U/NetworkManager.active"
+run_setup install
+check "réinstall : Wi-Fi recoupé" off "$(cat "$T/iw/wlo1")"
+check "réinstall : état d'avant pas doublé" 1 "$(wc -l < "$R/var/lib/rago/host-tuning/wifi-ps-before" | tr -d ' ')"
+
 # Réinstallation : ne réécrase pas l'état d'origine mémorisé.
 run_setup install --nvme-scheduler mq-deadline
 check "réinstall : NVMe mq-deadline appliqué" mq-deadline "$(sed 's/.*\[\(.*\)\].*/\1/' "$S/block/nvme0n1/queue/scheduler")"
@@ -374,6 +422,27 @@ check "E/S remises : NVMe" none "$(sed 's/.*\[\(.*\)\].*/\1/' "$S/block/nvme0n1/
 check "zram arrêté" 0 "$(grep -c '^/dev/zram0' "$P/swaps")"
 check "zswap remis" Y "$(cat "$S/module/zswap/parameters/enabled")"
 check "sysctl utilisateur restauré" "vm.swappiness = 60 # à moi" "$(cat "$R/etc/sysctl.d/99-rago.conf")"
+check "Wi-Fi : économie d'énergie remise" on "$(cat "$T/iw/wlo1")"
+check "Wi-Fi : fichier NetworkManager retiré" non "$(yes_if test -e "$R/etc/NetworkManager/conf.d/90-rago-wifi-powersave.conf")"
+
+# Wi-Fi : passage à keep après une installation : carte remise comme avant.
+make_machine
+run_setup install
+check "keep : d'abord coupée" off "$(cat "$T/iw/wlo1")"
+run_setup install --wifi-powersave keep
+check "keep : remise comme avant" on "$(cat "$T/iw/wlo1")"
+check "keep : état d'avant oublié" non "$(yes_if test -e "$R/var/lib/rago/host-tuning/wifi-ps-before")"
+RAGO_VERIFY_LIVE=1 "$setup" --root "$R" verify > "$T/verify" 2>&1
+check "keep : verify ignore le Wi-Fi" oui "$(yes_if grep -q 'IGNORÉ.*RAGO_WIFI_PS=keep' "$T/verify")"
+run_setup uninstall
+
+# Wi-Fi déjà sans économie d'énergie avant Rago : rien à remettre.
+make_machine
+echo off > "$T/iw/wlo1"
+run_setup install
+check "déjà coupée : pas d'état d'avant" non "$(yes_if test -e "$R/var/lib/rago/host-tuning/wifi-ps-before")"
+run_setup uninstall
+check "déjà coupée : laissée coupée" off "$(cat "$T/iw/wlo1")"
 
 # Daemon tuned arrêté (par power-profiles-daemon) : profil lu dans active_profile.
 make_machine

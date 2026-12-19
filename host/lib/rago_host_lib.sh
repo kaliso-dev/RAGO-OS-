@@ -263,6 +263,30 @@ rago_norm_ws() {
 	echo $1
 }
 
+# --- Wi-Fi ---------------------------------------------------------------------------
+# Mode d'économie d'énergie du Wi-Fi voulu : off (coupée, défaut) | keep (pas touchée).
+rago_valid_wifi_ps() {
+	case "$1" in off | keep) return 0 ;; *) return 1 ;; esac
+}
+
+# État lu dans la sortie de « iw dev <if> get power_save » (« Power save: on »)
+# -> on | off ; code 1 si la sortie est illisible.
+rago_iw_powersave_state() {
+	local v
+	v=$(printf '%s\n' "$1" | sed -n 's/^[[:space:]]*Power save:[[:space:]]*\([a-z]*\).*/\1/p' | head -1)
+	case "$v" in on | off) echo "$v" ;; *) return 1 ;; esac
+}
+
+# Interfaces Wi-Fi d'un /sys : celles qui ont un dossier « wireless » ou « phy80211 ».
+#   rago_wifi_ifaces <sysfs>  ->  une interface par ligne, triées
+rago_wifi_ifaces() {
+	local d
+	for d in "$1"/class/net/*; do
+		[ -d "$d/wireless" ] || [ -e "$d/phy80211" ] || continue
+		echo "${d##*/}"
+	done | sort
+}
+
 # --- temps de trame (MangoHud) ----------------------------------------------
 # Statistiques d'un journal CSV MangoHud (colonne « frametime », en ms) :
 #   rago_frametime_stats <csv>  ->  « trames fps_moyen low_1 low_0.1 »
