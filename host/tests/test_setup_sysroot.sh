@@ -56,6 +56,11 @@ make_machine() {
 	mk "$S/block/sda/queue/rotational" 0
 	mk "$S/block/sdb/queue/scheduler" "none [mq-deadline] kyber bfq"
 	mk "$S/block/sdb/queue/rotational" 1
+	# SSD derrière un pont USB qui se dit rotatif (boîtier RTL9210 de la Victus) :
+	# /sys/block/sdc est un lien vers …/usb2/…, comme sur une vraie machine.
+	mk "$S/devices/pci0000:00/usb2/2-1/host0/block/sdc/queue/scheduler" "none mq-deadline kyber [bfq]"
+	mk "$S/devices/pci0000:00/usb2/2-1/host0/block/sdc/queue/rotational" 1
+	ln -s "../devices/pci0000:00/usb2/2-1/host0/block/sdc" "$S/block/sdc"
 	mk "$S/block/zram0/queue/scheduler" "none"
 	mk "$S/block/zram0/queue/rotational" 0
 	for c in 0 1 2 3; do mk "$S/devices/system/cpu/cpu$c/cpufreq/scaling_governor" powersave; done
@@ -171,7 +176,9 @@ trigger)
 		n=${d##*/}; rot=$(cat "$d/queue/rotational")
 		case "$n" in
 		nvme*) setq "$n" "$nv" ;;
-		sd*) if [ "$rot" = 0 ]; then setq "$n" mq-deadline; else setq "$n" bfq; fi ;;
+		sd*)
+			case "$(readlink -f "$d")" in */usb[0-9]*/*) setq "$n" mq-deadline; continue ;; esac
+			if [ "$rot" = 0 ]; then setq "$n" mq-deadline; else setq "$n" bfq; fi ;;
 		esac
 	done ;;
 *) : ;;
@@ -261,6 +268,29 @@ check "--no-threadirqs ne retire pas un jeton de l'utilisateur" "threadirqs zswa
 run_setup uninstall
 check "uninstall garde le jeton de l'utilisateur" oui "$(yes_if cmp -s "$T/kernel.conf.orig" "$R/etc/rago/kernel.conf")"
 
+# zswap.enabled=0 déjà dans la base RAGO_CMDLINE (cas de la Victus, 19/12) :
+# pas de doublon dans RAGO_CMDLINE_EXTRA.
+make_machine
+sed -i 's/^RAGO_CMDLINE=.*/RAGO_CMDLINE="root=UUID=1234 zswap.enabled=0 rw quiet"/' "$R/etc/rago/kernel.conf"
+cp "$R/etc/rago/kernel.conf" "$T/kernel.conf.orig"
+run_setup install
+check "base avec zswap : pas de doublon" "threadirqs" "$(grep '^RAGO_CMDLINE_EXTRA=' "$R/etc/rago/kernel.conf" | cut -d'"' -f2)"
+check "base avec zswap : jetons notés" "threadirqs" "$(cat "$R/var/lib/rago/host-tuning/cmdline-tokens")"
+run_setup uninstall
+check "base avec zswap : uninstall remet tout" oui "$(yes_if cmp -s "$T/kernel.conf.orig" "$R/etc/rago/kernel.conf")"
+
+# Doublon laissé par l'ancienne version (zswap ajouté par M1 alors qu'il est dans la base) : retiré.
+make_machine
+sed -i 's/^RAGO_CMDLINE=.*/RAGO_CMDLINE="root=UUID=1234 zswap.enabled=0 rw quiet"/' "$R/etc/rago/kernel.conf"
+cp "$R/etc/rago/kernel.conf" "$T/kernel.conf.orig"
+sed -i 's/^RAGO_CMDLINE_EXTRA=.*/RAGO_CMDLINE_EXTRA="usb-storage.quirks=0bda:9210:u threadirqs zswap.enabled=0"/' "$R/etc/rago/kernel.conf"
+mkdir -p "$R/var/lib/rago/host-tuning"
+echo "threadirqs zswap.enabled=0" > "$R/var/lib/rago/host-tuning/cmdline-tokens"
+run_setup install
+check "ancien doublon retiré, jeton de l'utilisateur gardé" "usb-storage.quirks=0bda:9210:u threadirqs" "$(grep '^RAGO_CMDLINE_EXTRA=' "$R/etc/rago/kernel.conf" | cut -d'"' -f2)"
+check "ancien doublon : jetons notés" "threadirqs" "$(cat "$R/var/lib/rago/host-tuning/cmdline-tokens")"
+check "ancien doublon : redémarrage annoncé" oui "$(yes_if grep -q 'RAGO_CMDLINE_EXTRA="usb-storage' "$T/out")"
+
 # Sans noyau Rago (pas de kernel.conf) : avertit, ne crée rien.
 make_machine
 rm "$R/etc/rago/kernel.conf"
@@ -288,11 +318,13 @@ check "irqbalance activé" oui "$(yes_if test -e "$U/irqbalance.active")"
 check "profil précédent mémorisé" balanced "$(cat "$R/var/lib/rago/host-tuning/previous-tuned-profile")"
 check "sysctl appliqué" 2147483642 "$(cat "$P/sys/vm/max_map_count")"
 check "E/S : HDD bfq" bfq "$(sed 's/.*\[\(.*\)\].*/\1/' "$S/block/sdb/queue/scheduler")"
+check "E/S : disque USB mq-deadline (même « rotatif »)" mq-deadline "$(sed 's/.*\[\(.*\)\].*/\1/' "$S/block/sdc/queue/scheduler")"
 check "zram actif" 1 "$(grep -c '^/dev/zram0' "$P/swaps")"
 check "zswap coupé" N "$(cat "$S/module/zswap/parameters/enabled")"
 RAGO_VERIFY_LIVE=1 "$setup" --root "$R" verify > "$T/verify" 2>&1
 check "verify : redémarrage en attente (threadirqs)" 3 $?
 check "verify : 0 échec" oui "$(yes_if grep -q ' 0 échec' "$T/verify")"
+check "verify : disque USB attendu en mq-deadline" oui "$(yes_if grep -q 'OK.*E/S sdc : mq-deadline' "$T/verify")"
 check "verify : C-states ignorés (faux /sys)" oui "$(yes_if grep -q 'IGNORÉ.*C-states' "$T/verify")"
 check "verify : split_lock facultatif ignoré" oui "$(yes_if grep -q 'IGNORÉ.*split_lock' "$T/verify")"
 
@@ -337,6 +369,7 @@ check "sysctl remis : max_map_count" 65530 "$(cat "$P/sys/vm/max_map_count")"
 check "sysctl remis : tcp_rmem" "4096 131072 6291456" "$(cat "$P/sys/net/ipv4/tcp_rmem")"
 check "sysctl remis : qdisc" pfifo_fast "$(cat "$P/sys/net/core/default_qdisc")"
 check "E/S remises : HDD" mq-deadline "$(sed 's/.*\[\(.*\)\].*/\1/' "$S/block/sdb/queue/scheduler")"
+check "E/S remises : USB" bfq "$(sed 's/.*\[\(.*\)\].*/\1/' "$S/block/sdc/queue/scheduler")"
 check "E/S remises : NVMe" none "$(sed 's/.*\[\(.*\)\].*/\1/' "$S/block/nvme0n1/queue/scheduler")"
 check "zram arrêté" 0 "$(grep -c '^/dev/zram0' "$P/swaps")"
 check "zswap remis" Y "$(cat "$S/module/zswap/parameters/enabled")"
@@ -357,13 +390,19 @@ check "daemon arrêté : profil d'origine remis" virtual-guest "$(cat "$T/tuned-
 check "daemon arrêté : tuned de nouveau arrêté" non "$(yes_if test -e "$U/tuned.active")"
 check "daemon arrêté : tuned toujours activé" oui "$(yes_if test -e "$U/tuned.enabled")"
 
-# tuned absent : install refuse proprement.
-make_machine
-mv "$T/bin/tuned-adm" "$T/tuned-adm.off"
-PATH="$T/bin:/usr/bin:/bin" run_setup install
-check "sans tuned-adm : refus" 1 $?
-check "sans tuned-adm : message deps" oui "$(yes_if grep -q 'outils manquants.*tuned-adm' "$T/out")"
-mv "$T/tuned-adm.off" "$T/bin/tuned-adm"
+# tuned absent : install refuse proprement. Sauté si le vrai tuned est
+# installé dans /usr/bin ou /bin (machine de test avec M1, comme la Victus) :
+# on ne peut pas le cacher sans cacher aussi les autres outils.
+if PATH=/usr/bin:/bin command -v tuned-adm > /dev/null; then
+	echo "sauté : « sans tuned-adm » (tuned installé sur cette machine)"
+else
+	make_machine
+	mv "$T/bin/tuned-adm" "$T/tuned-adm.off"
+	PATH="$T/bin:/usr/bin:/bin" run_setup install
+	check "sans tuned-adm : refus" 1 $?
+	check "sans tuned-adm : message deps" oui "$(yes_if grep -q 'outils manquants.*tuned-adm' "$T/out")"
+	mv "$T/tuned-adm.off" "$T/bin/tuned-adm"
+fi
 unset RAGO_TEST_APPLY
 
 printf '%d tests OK, %d échec(s)\n' "$pass" "$fail"

@@ -352,7 +352,7 @@ install_files() {
 
 # Ligne de commande du noyau Rago (M0) : /etc/rago/kernel.conf, RAGO_CMDLINE_EXTRA.
 update_kernel_cmdline() {
-	local kc="$R$P_KCONF" want extra new added_file added="" t prev_added
+	local kc="$R$P_KCONF" want extra base new added_file added="" t prev_added
 	want=$(wanted_tokens)
 	added_file=$(state cmdline-tokens)
 	prev_added=$(cat "$added_file" 2>/dev/null || true)
@@ -363,12 +363,18 @@ update_kernel_cmdline() {
 		return 0
 	fi
 	extra=$(rago_conf_get "$kc" RAGO_CMDLINE_EXTRA "")
+	base=$(rago_conf_get "$kc" RAGO_CMDLINE "")
 	new=$extra
-	# Retire ce que M1 avait ajouté et qui n'est plus voulu.
+	# Retire ce que M1 avait ajouté et qui n'est plus voulu, ou qui est déjà
+	# dans la base RAGO_CMDLINE (sinon le jeton apparaît deux fois au démarrage).
 	for t in $prev_added; do
-		rago_cmdline_has "$want" "$t" || new=$(rago_cmdline_remove "$new" "$t")
+		if ! rago_cmdline_has "$want" "$t" || rago_cmdline_has "$base" "$t"; then
+			new=$(rago_cmdline_remove "$new" "$t")
+		fi
 	done
 	for t in $want; do
+		# Déjà dans la base : rien à ajouter (ni à retirer plus tard).
+		rago_cmdline_has "$base" "$t" && continue
 		if ! rago_cmdline_has "$new" "$t"; then
 			new=$(rago_cmdline_add "$new" "$t")
 			added="$added $t"
@@ -787,12 +793,14 @@ verify_sysctl() {
 }
 
 verify_iosched() {
-	local d name rot list cur want n=0
+	local d name rot bus list cur want n=0
 	for d in "$SYS"/block/*; do
 		[ -r "$d/queue/scheduler" ] || continue
 		name=${d##*/}
 		rot=$(cat "$d/queue/rotational" 2>/dev/null || echo "?")
-		want=$(rago_expected_sched "$name" "$rot" "$NVME_SCHED") || continue
+		bus=""
+		rago_block_is_usb "$d" && bus=usb
+		want=$(rago_expected_sched "$name" "$rot" "$NVME_SCHED" "$bus") || continue
 		n=$((n + 1))
 		list=$(cat "$d/queue/scheduler")
 		cur=$(rago_sched_current "$list" || echo "?")
@@ -828,7 +836,7 @@ verify_irq() {
 	for t in $(wanted_tokens); do
 		if rago_cmdline_has "$cl" "$t"; then
 			ok "démarrage : $t"
-		elif [ -f "$kc" ] && rago_cmdline_has "$(rago_conf_get "$kc" RAGO_CMDLINE_EXTRA "")" "$t"; then
+		elif [ -f "$kc" ] && rago_cmdline_has "$(rago_conf_get "$kc" RAGO_CMDLINE "") $(rago_conf_get "$kc" RAGO_CMDLINE_EXTRA "")" "$t"; then
 			boot "démarrage : $t est dans $P_KCONF, pas encore actif (build_rago_kernel.sh bootloader + redémarrer)"
 		elif [ "$t" = zswap.enabled=0 ] && [ ! -r "$SYS/module/zswap/parameters/enabled" ]; then
 			skip "démarrage : zswap absent du noyau, $t inutile"

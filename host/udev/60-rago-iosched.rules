@@ -5,6 +5,11 @@
 # host/setup_host_tuning.sh (qui remplace @NVME_SCHED@ par none ou mq-deadline).
 #
 #   NVMe              -> @NVME_SCHED@ (none : le SSD gère ses files lui-même)
+#   Disque en USB     -> mq-deadline : un boîtier USB peut annoncer un SSD
+#                        comme rotatif (vu le 19/12 sur un RTL9210), donc on
+#                        ne se fie pas à « rotational » ; mq-deadline convient
+#                        aux deux. SUBSYSTEMS=="usb" et pas ID_BUS (qui vaut
+#                        « ata » derrière un pont USB-SATA).
 #   SSD SATA / eMMC   -> mq-deadline (léger, latence bornée)
 #   Disque dur (HDD)  -> bfq (le bureau et le jeu restent fluides pendant
 #                        une grosse copie)
@@ -15,6 +20,7 @@ SUBSYSTEM!="block", GOTO="rago_iosched_end"
 ENV{DEVTYPE}!="disk", GOTO="rago_iosched_end"
 
 KERNEL=="nvme[0-9]*n[0-9]*", ATTR{queue/scheduler}="@NVME_SCHED@", GOTO="rago_iosched_end"
+KERNEL=="sd[a-z]*", SUBSYSTEMS=="usb", ATTR{queue/scheduler}="mq-deadline", GOTO="rago_iosched_end"
 KERNEL=="sd[a-z]*|mmcblk[0-9]*|vd[a-z]*", ATTR{queue/rotational}=="0", ATTR{queue/scheduler}="mq-deadline", GOTO="rago_iosched_end"
 KERNEL=="sd[a-z]*", ATTR{queue/rotational}=="1", ATTR{queue/scheduler}="bfq"
 

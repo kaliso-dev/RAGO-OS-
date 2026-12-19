@@ -153,6 +153,13 @@ rago_cmdline_isolation() {
 	echo "${out# }"
 }
 
+# Disque derrière un pont USB ? (chemin réel de /sys/block/<disque> sous …/usbN/…)
+#   rago_block_is_usb <dossier /sys/block/xxx>
+rago_block_is_usb() {
+	case "$(readlink -f "$1" 2>/dev/null)" in */usb[0-9]*/*) return 0 ;; esac
+	return 1
+}
+
 # --- ordonnanceur d'E/S ---------------------------------------------------------------
 # « none [mq-deadline] kyber bfq » -> mq-deadline
 rago_sched_current() {
@@ -175,10 +182,11 @@ rago_sched_available() {
 }
 
 # Ordonnanceur attendu par 60-rago-iosched.rules pour un disque entier.
-#   rago_expected_sched <nom noyau> <rotational 0|1> <choix NVMe>
+#   rago_expected_sched <nom noyau> <rotational 0|1> <choix NVMe> [usb]
+# 4e argument « usb » : disque derrière un pont USB (mq-deadline, rotatif ou non).
 # Vide (code 1) si le disque n'est pas géré (zram, loop, dm, md...).
 rago_expected_sched() {
-	local name=$1 rot=$2 nvme=$3
+	local name=$1 rot=$2 nvme=$3 bus=${4:-}
 	case "$name" in
 	nvme[0-9]*n[0-9]*)
 		case "$name" in *p[0-9]*) return 1 ;; esac
@@ -187,6 +195,9 @@ rago_expected_sched() {
 		case "$name" in
 		sd*[0-9] | vd*[0-9] | mmcblk*p[0-9]* | mmcblk*boot* | mmcblk*rpmb) return 1 ;;
 		esac
+		if [ "$bus" = usb ]; then
+			case "$name" in sd*) echo mq-deadline; return 0 ;; esac
+		fi
 		if [ "$rot" = 0 ]; then
 			echo mq-deadline
 		elif [ "$rot" = 1 ]; then
