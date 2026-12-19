@@ -1,12 +1,12 @@
 ---
 type: module
 tags: [module, phase-A]
-maj: 2026-11-14
+maj: 2026-12-19
 statut: EN COURS
 ---
 # M14 Profils par jeu
 
-> Phase A. Statut : **EN COURS** — code écrit et testé en conteneur, sur le vrai noyau du conteneur et en VM qemu ; **jamais testé sur vrai matériel**. Retour à [[Projet]], carte [[Architecture]].
+> Phase A. Statut : **EN COURS** — code écrit et testé en conteneur, sur le vrai noyau du conteneur et en VM qemu ; **installé sur la Victus le 19/12** (test sur le vrai noyau 23/23) ; pas encore essayé avec un vrai jeu. Retour à [[Projet]], carte [[Architecture]].
 
 **Objectif.** Appliquer automatiquement, pour chaque jeu, le profil optimal (perf + sécurité) sur les deux couches, par-dessus le réglage de base de [[M1 Tuning hôte]]. Différenciateur clé.
 
@@ -42,6 +42,14 @@ statut: EN COURS
 - `daemons/rago-profiled/tests/real_kernel_test.sh` (13/11, vrai noyau 6.18 du conteneur, root) : **23/23 PASS** — THP réellement changé puis remis ; latence PM QoS effective 0 µs (`poll`) et 3 µs (`shallow`, pas de cpuidle) pendant le jeu, retirée après ; une demande tenue par un autre processus (comme tuned) reste la plus stricte (`deep` ne la relâche pas, `poll` s'ajoute, elle est intacte après) ; démon tué → PM QoS retirée seule par le noyau, THP remis par le démon relancé ; SIGTERM → tout remis.
 - VM qemu (`daemons/rago-profiled/tests/vm/run_m14_vm_test.sh`, 13/11, Ubuntu 24.04, noyau 6.8, vrais systemd et tuned, M1 installé en `--cstates shallow`) : **43/43 PASS**. Installé par `install.sh install --user joueur` (service actif, socket root:rago 0660, base communautaire copiée) ; jeu lancé par le joueur non root avec `SteamAppId` → pendant le jeu THP `always` et latence PM QoS 0 µs, après le jeu THP `madvise` et 3 µs de tuned, `tuned-adm verify` OK ; jeu inconnu → rien ne bouge ; utilisateur hors du groupe rago → socket refusé, jeu lancé quand même sans surcharge ; `systemctl kill -s KILL` en plein jeu → relancé par systemd, base remise (reprise) ; `systemctl stop` en plein jeu → base remise ; `prepare-switch` code 4 sans hook puis 0 avec un hook factice qui reçoit `fortnite perf` ; `systemd-analyze security` 3.5 (OK) ; désinstallation propre (profils locaux et base M1 gardés). Premier passage 38/41 : les 3 échecs venaient du script de test (le jeu non root ne peut pas lire `/dev/cpu_dma_latency`, fichier de relevé d'un autre utilisateur), corrigé : root relève les valeurs pendant le jeu.
 - **Pas testé** : gouverneur réel (pas de cpufreq en conteneur ni en VM), base Arch, Steam / Proton réels, horloges GPU et switch (M9, M5, M6 pas codés), tag M0 réel avec scx_rago chargé (seulement contre le serveur du canal en mémoire), FPS / 1 % low.
+
+## Installé sur la Victus (19/12/2026, vers 21:25)
+- Dépôt de la Victus sur `main` `cf9145b`. `cargo build --release -p rago-profiled` sans root (26 s, Rust 1.100.1 d'Arch).
+- `cargo test -p rago-profiled` : 31 unitaires + 12 d'intégration OK, **à condition de donner `RAGO_SCHED_HINT_BIN`** (ex. `target/release/rago-sched-hint`). Sans lui, 2 tests échouent : Cargo 1.100 range les binaires de test dans `target/debug/build/<paquet>/<hash>/`, et `sched_hint_bin()` de `daemons/rago-profiled/tests/cli.rs` cherche `rago-sched-hint` deux dossiers au-dessus. Défaut du test, pas du démon ; à corriger (chercher dans `target/<profil>/`).
+- `sudo daemons/rago-profiled/install.sh install --user rago` : service `rago-profiled` actif et lancé au démarrage, base communautaire (5 profils) dans `/usr/share/rago/profiles/`. Le groupe `rago` du socket est ici le groupe principal de l'utilisateur `rago`.
+- `sudo daemons/rago-profiled/tests/real_kernel_test.sh --bin /usr/bin/rago-profiled` : **23/23 PASS** sur le noyau `6.18.13-rago`, **avec le vrai gouverneur cpufreq** cette fois (`performance` après le jeu, base de M1). Journal : `~/m14-install.log` sur la Victus.
+- Après : `rago-profiled status` = base (gouverneur `performance`, THP `madvise`, C-states `deep` de M1, mitigations du noyau `on`, hooks M9 et M5/M6 absents) ; `host/setup_host_tuning.sh verify` = 0 (base M1 intacte).
+- Reste : un vrai jeu lancé avec `rago-profiled launch -- %command%` (après [[M2 Couche Proton]]), `rago-sched-hint list` pendant le jeu, puis le 1 % low profil contre base.
 
 ## Critère de test sur matériel (à faire par Sofiene)
 1. M0 et M1 installés. `daemons/rago-profiled/install.sh build`, puis `sudo daemons/rago-profiled/install.sh install --user <toi>` ; se reconnecter (groupe rago).
