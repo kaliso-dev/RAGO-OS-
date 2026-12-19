@@ -82,5 +82,8 @@ Avec le protocole de M0 (hwlatdetect 5 min, puis 3 × cyclictest rt + other sous
 2. ~~Confirmer sans Wi-Fi~~ (fait à 02:28). Reste : nommer la fonction de rtw89 (coupe aussi le SSH, accord de Rago), puis nommer la fonction de rtw89 (function_graph), ~~chercher un réglage~~ (trouvé à 02:34 : économie d'énergie du Wi-Fi coupée), ~~puis mesurer au protocole M0~~ (fait de 02:43 à 03:19 : 0 pic).
 3. Ensuite seulement, si besoin : noyau Rago sans scx_rago, Arch seul.
 
-## Décision à prendre
+## Décision (19/12)
+- **Prise par Rago le 19/12** : oui ([[Décisions]]). Code sur la branche locale `claude/m1-wifi-economie-energie`, voir [[M1 Tuning hôte]].
+
+## Proposition d'origine
 - Faut-il que Rago OS coupe l'économie d'énergie du Wi-Fi ? Proposition de Claude : oui, dans [[M1 Tuning hôte]] (fichier NetworkManager `wifi.powersave = 2` posé par `install`, retiré par `uninstall`, vérifié par `verify`), pour toutes les cartes et pas seulement rtw89. Coût : un peu de batterie quand le Wi-Fi est au repos. À valider par Rago ([[Questions ouvertes]]).
