@@ -19,10 +19,10 @@ Retour à [[Projet]]. Voir [[État actuel]] et [[Reprendre le projet]].
    - `kernel/build_rago_kernel.sh` : `log` sur `>&2`, boucle du manifeste sous `set -e`, dépendance `rsync`, `install` qui signe déjà, `lock` qui touche les commentaires ;
    - `kernel/tests/m0_hardware_test.sh` : critère cyclictest ;
    - `dosfstools` en dépendance, option tracefs pour hwlatdetect ;
-   - `kernel/patches/sources.lock` (6.18.13) et `kernel/patches/local/0001-x86-boot-compressed-disable-jump-tables.patch` ;
+   - ~~`kernel/patches/sources.lock` (6.18.13) et le patch Clang local~~ : dans `main` (PR #23, 19/12) ;
    - verser `runner.sh` / `analyse.py` dans `kernel/tests/`.
 6. **Finir [[M6 Fast OS Switch]]** (module dur) : première version codée le 18/12 sur la branche locale `claude/m6-fast-os-switch`.
-   - Branche poussée, **PR #14** ouverte le 18/12 (empilée sur la PR #13 du vault) : relecture et fusion par Sofiene.
+   - **Dans `main` depuis le 19/12** (PR #22, sur la demande de Rago ; PR #13 fusionnée avec, PR #14 fermée car remplacée).
    - ~~Passer les 2 tests d'installation sous Linux~~ : fait sur la Victus le 18/12 (47/47), ainsi que le correctif du choix `auto` du Windows.
    - Sur la Victus, après M3, M5 et M7 installés : `rago-switch check` doit passer, puis un vrai aller-retour (critère dans la note du module).
    - La PR #9 ([[M7 Bibliothèque partagée]]) est fusionnée depuis le 18/12.

@@ -16,7 +16,7 @@ maj: 2026-12-19
   - Le noyau `6.18.13-rago` et scx_rago marchent.
   - Latence : moyenne ≈ 4,2 µs ; 99,98 % des réveils ≤ 25 µs ; les pics de 2 à 3,3 ms venaient de l'économie d'énergie du Wi-Fi (trouvé le 19/12, [[Pics de latence Victus]]) : coupée, 0 pic > 1 ms et max ≈ 0,4 ms.
 - **Secure Boot** : **actif et validé sur la Victus le 19/12** (test de M0 = PASS). Le refus du 16/12 venait de notre clé MOK (EKU « modules seulement », refusée par shim), pas de HP. Correction fusionnée (PR #20) ; latence identique avec Secure Boot (0 pic > 1 ms). Voir [[Sécurité et boot]].
-- **Non commité** (sur la Victus seulement) : `kernel/patches/sources.lock` (6.18.13) et `kernel/patches/local/0001-x86-boot-compressed-disable-jump-tables.patch`.
+- `kernel/patches/sources.lock` (6.18.13) et `kernel/patches/local/0001-x86-boot-compressed-disable-jump-tables.patch` : dans `main` depuis le 19/12 (PR #23).
 
 ## Quoi lire en premier
 1. [[État actuel]] : tableau des modules, problèmes connus, nettoyage à faire.
