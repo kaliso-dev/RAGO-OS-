@@ -103,3 +103,8 @@ statut: EN COURS
 **Dépend de / relié à :** [[M0 Noyau scx_rago]] (ligne de commande via `kernel.conf`), [[Couche Proton]], [[M14 Profils par jeu]] (THP par jeu), [[M8 Optimisation switch]] (hibernation hors zram).
 
 **Prompt complet** : `docs/plan/Rago_Prompts_Sequence.md` (M1). Détail : bible v7, module M1.
+
+## Réglage Wi-Fi installé sur la Victus (19/12/2026, 10:33)
+- Sur l'accord de Rago (« oui vasy ») : code de la PR #18 (branche `claude/m1-wifi-economie-energie`) copié dans `/tmp/m1-wifi-test/` sur la Victus, puis `deps` (installe `iw` 6.17-1 avec `pacman -S --needed`), `install` et `verify` (`/tmp/m1-wifi-install.sh`, journal `~/m1-wifi-install-20261219-1033.log`). Le dépôt `~/RAGO-OS-` de la Victus n'est pas touché.
+- **`verify` : 37 OK, 0 échec**, dont « Wi-Fi wlo1 : économie d'énergie coupée » ; `iw dev wlo1 get power_save` = off. Sonde de 60 s au repos ensuite : 3 retards > 500 µs, max 1,18 ms (contre ≈ 258 avec l'économie d'énergie active).
+- L'économie d'énergie était déjà coupée par le test de 02:34, donc M1 n'a pas noté d'état d'avant (`wifi-ps-before` absent) : un `uninstall` sur la Victus la laisserait coupée jusqu'au prochain redémarrage.
