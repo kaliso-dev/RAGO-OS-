@@ -8,12 +8,13 @@ maj: 2026-12-19
 > Une page pour repartir, par exemple dans Claude Desktop. Le détail est dans [[État actuel]]. Retour à [[Projet]].
 
 ## Où on en est (18/12/2026)
-- **Code** : `main` contient M0, M1, M14, M2, M3, M4 et M5, plus le hook Rago Hub (PR #10).
-  - [[M7 Bibliothèque partagée]] est codé, PR #9 ouverte : elle attend « fusionne ».
+- **Code** : `main` contient M0, M1, M14, M2, M3, M4, M5 et M7, plus le hook Rago Hub (PR #10).
+  - [[M7 Bibliothèque partagée]] : PR #9 fusionnée le 18/12.
+  - [[M6 Fast OS Switch]] : première version codée le 18/12 sur la branche locale `claude/m6-fast-os-switch` (sur le Mac, dans `~/RAGO-OS-`), rien de poussé. Tests : `host/tests/run_m6_tests.sh`.
   - Il reste à coder, dans l'ordre : M6 → M8 → M9 → M10 → M11 → M12 → M13.
 - **Matériel** : seul [[M0 Noyau scx_rago]] a tourné sur une vraie machine (VictusHP, SSD externe).
   - Le noyau `6.18.13-rago` et scx_rago marchent.
-  - Latence : moyenne ≈ 4,2 µs ; 99,98 % des réveils ≤ 25 µs ; pics de 2 à 3,3 ms qui viennent de la plateforme.
+  - Latence : moyenne ≈ 4,2 µs ; 99,98 % des réveils ≤ 25 µs ; les pics de 2 à 3,3 ms venaient de l'économie d'énergie du Wi-Fi (trouvé le 19/12, [[Pics de latence Victus]]) : coupée, 0 pic > 1 ms et max ≈ 0,4 ms.
 - **Secure Boot** : **actif et validé sur la Victus le 19/12** (test de M0 = PASS). Le refus du 16/12 venait de notre clé MOK (EKU « modules seulement », refusée par shim), pas de HP. Correction fusionnée (PR #20) ; latence identique avec Secure Boot (0 pic > 1 ms). Voir [[Sécurité et boot]].
 - **Non commité** (sur la Victus seulement) : `kernel/patches/sources.lock` (6.18.13) et `kernel/patches/local/0001-x86-boot-compressed-disable-jump-tables.patch`.
 
@@ -60,7 +61,7 @@ La boucle de `systemd-logind` est arrêtée depuis le 18/12 : le capot est ignor
   - Voir [[Innovations avancées]].
 - `Rago_Etude_Marche.md` — étude de marché : concurrence, taille du marché, risques, monétisation, verdict. Voir [[Marché]] et [[Monétisation]].
 
-**Prochain module à coder : M6, après la fusion de la PR #9 (M7).**
+**Module en cours : M6 (PR #9 de M7 fusionnée le 18/12).** Code écrit (voir [[M6 Fast OS Switch]]) ; il reste : pousser avec l'accord du chef, l'installation sous fausse racine à tester sous Linux, puis le test sur matériel.
 - **Entrée exacte de `Rago_Prompts_Sequence.md`** : sous `# PHASE B`, la section `## M6 — Fast OS Switch (modes + continuité visuelle)`.
   - Coller d'abord le `## 🔑 BLOC CONTEXTE PERMANENT`, puis le bloc de code de cette section.
 - **Référence de la bible** : `# PARTIE 2 — MODULES` › `## M6 — Fast OS Switch (modes Rapide/Préservé, continuité visuelle)`.

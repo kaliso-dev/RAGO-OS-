@@ -1,7 +1,7 @@
 ---
 type: module
 tags: [module, phase-A]
-maj: 2026-11-13
+maj: 2026-12-19
 statut: EN COURS
 ---
 # M2 Couche Proton
@@ -67,6 +67,7 @@ Réglages : env > `~/.config/rago/proton-layer.conf` > `/etc/rago/proton-layer.c
 - Vrai Steam démarré (il se télécharge au premier lancement) : formats `localconfig.vdf` / `config.vdf` réels, fossilize de Steam.
 - Proton-GE et Heroic : pas encore épinglés (`host/setup_proton_layer.sh lock` à lancer avec accès GitHub).
 - Base Arch / base Rago : seulement Ubuntu 25.10 testé.
+- **Victus (portable hybride AMD + NVIDIA)** : l'écran interne est sur l'iGPU AMD (DCN 2.1), la RTX 3060 n'a aucun écran. Le pilote d'affichage AMD refuse certaines configurations (vu le 19/12 dans le kwin de l'écran de connexion, voir [[État actuel]], « Écran gris ») : surveiller les mêmes refus avec gamescope (`--hdr-enabled` par défaut, 144 Hz), et vérifier qu'il prend bien le GPU AMD (`vulkan-nouveau` est aussi installé ; sinon `--prefer-vk-device 1002:1638`).
 
 ## Critère de test sur la vraie machine
 1. `sudo host/setup_proton_layer.sh deps --enable-32bit`, `sudo host/setup_proton_layer.sh install`, puis `host/setup_proton_layer.sh verify` : 0 échec.

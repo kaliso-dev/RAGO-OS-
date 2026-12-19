@@ -1,0 +1,15 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+#
+# Rago OS — Fast OS Switch (module M6). Appelé par systemd-sleep :
+# <pre|post> <suspend|hibernate|hybrid-sleep|suspend-then-hibernate>.
+# Après la reprise d'une hibernation : retire tout de suite le réglage
+# HibernateMode=reboot (sinon la prochaine hibernation normale redémarrerait),
+# puis fait solder la bascule par rago-switch-return.service, sans attendre :
+# RAGO-COMM ne peut pas être montée pendant que sleep.target est actif
+# (run-rago-comm.mount est en conflit avec lui).
+# Marqueur : rago-fast-switch
+[ "$1" = post ] || exit 0
+rm -f /run/systemd/sleep.conf.d/90-rago-switch.conf
+[ -e /var/lib/rago/switch/pending.json ] || exit 0
+exec systemctl --no-block start rago-switch-return.service

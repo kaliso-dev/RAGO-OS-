@@ -190,7 +190,7 @@ class CrossReferences(unittest.TestCase):
         for p in PS_FILES:
             for m in re.finditer(r"'(rago-[a-z]+\.ps1|RagoComm\.psm1|setup\\firstboot\.ps1|tasks\\rago-boot\.xml)'", read(p)):
                 n = m.group(1).replace("\\", os.sep)
-                ok = any(os.path.exists(os.path.join(d, n)) for d in (BIN, PAYLOAD, AGENT))
+                ok = any(os.path.exists(os.path.join(d, n)) for d in (BIN, PAYLOAD, AGENT, os.path.join(WIN, "rago-shell")))
                 self.assertTrue(ok, "%s appelle %s, absent" % (p, n))
 
     def test_parameters_exist(self):
@@ -225,7 +225,9 @@ class CrossReferences(unittest.TestCase):
     def test_shell_command_points_to_payload(self):
         comp = read(os.path.join(WIN, "compile_micro_engine.ps1"))
         m = re.search(r"\[string\]\$ShellCommand = '([^']+)'", comp)
-        self.assertIn(r'-File "C:\Rago\bin\rago-shell.ps1"', m.group(1))
+        # Shell du Fast OS Switch (M6) ; celui de M5 reste comme shell de maintenance.
+        self.assertIn(r'-File "C:\Rago\shell\rago-shell.ps1"', m.group(1))
+        self.assertTrue(os.path.exists(os.path.join(WIN, "rago-shell", "rago-shell.ps1")))
         self.assertTrue(os.path.exists(os.path.join(BIN, "rago-shell.ps1")))
 
     def test_payload_has_no_tests_or_cache(self):

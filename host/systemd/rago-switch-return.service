@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: GPL-2.0
+#
+# Rago OS — Fast OS Switch (M6) : solde une bascule vers le micro-Windows au
+# retour sous Linux. Au démarrage (mode rapide : Linux redémarre à froid) et
+# après la reprise d'une hibernation (mode preserve : lancé par le crochet
+# /usr/lib/systemd/system-sleep/rago-switch). Lit RAGO-COMM\switch\result.json,
+# note les heures dans /var/lib/rago/switch/history.jsonl, efface BootNext s'il
+# n'a pas servi, retire le réglage d'hibernation temporaire. Sans bascule en
+# attente, ne fait rien.
+
+[Unit]
+Description=Rago OS : retour du micro-Windows (Fast OS Switch)
+# Après la reprise : une fois l'hibernation finie (RAGO-COMM est en conflit avec sleep.target).
+After=local-fs.target sleep.target hibernate.target
+ConditionPathExists=/var/lib/rago/switch/pending.json
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/rago/rago-switch-to-windows.sh __return auto
+TimeoutSec=60
+
+[Install]
+WantedBy=multi-user.target
