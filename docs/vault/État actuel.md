@@ -25,6 +25,8 @@ Pour repartir vite : [[Reprendre le projet]]. Voir aussi [[Prochaines étapes]],
 | #11 | vault du 18/12 (branche `claude/vault-etat-18-12`, note [[Reprendre le projet]]) | fusionnée le 18/12 (commit de fusion `6dfc6f7`) |
 | #13 | vault des fusions du 18/12 (branche `claude/vault-fusions-m7-18-12`) | ouverte le 18/12 |
 | #14 | M6 Fast OS Switch + vault (branche `claude/m6-fast-os-switch`, empilée sur #13 : fusionner #13 d'abord) | ouverte le 18/12 |
+| #15 | correctifs [[M1 Tuning hôte]] (zswap en double, disques USB en mq-deadline), branche `claude/m1-correctifs-victus` | fusionnée le 19/12 (commit de fusion `77cdb7b`) |
+| #16 | vault M1 sur la Victus, fusionnée dans la branche de la #14 (pas dans `main`) | fusionnée le 19/12 (`43a4905`) |
 | #12 | vault du 18/12 au soir (boucle de logind arrêtée, BIOS vérifié, option A datée du 12/12), branche `claude/vault-logind-bios-option-a-18-12` | fusionnée le 18/12 (commit de fusion `0c4506e`) |
 
 ## Tableau des modules
@@ -33,7 +35,7 @@ Pour repartir vite : [[Reprendre le projet]]. Voir aussi [[Prochaines étapes]],
 | Architecture | 2 couches (Proton natif + Fast OS Switch), VM abandonnée | DÉCIDÉ |
 | Plan technique | bible v7 + 4 études dans `docs/plan/` | CONFIRMÉ |
 | [[M0 Noyau scx_rago]] | dans `main` (PR #1). **Testé sur matériel (VictusHP, 12–16/12)** : noyau `6.18.13-rago` (CachyOS + BORE, Clang, x86-64-v3) construit, empaqueté, installé et signé MOK ; scx_rago chargé ; clé MOK inscrite ; chaîne shim → systemd-boot → noyau en place. Latence fiable : moyenne ≈ 4,2 µs, 99,98 % des réveils ≤ 25 µs, pics de 2 à 3,3 ms qui viennent de la plateforme. **Pas encore validé : Secure Boot actif** (le firmware HP refuse le shim). Restent aussi : la comparaison avec Arch sans scx_rago, les défauts du script de build et 2 fichiers à committer | EN COURS (testé sur matériel, partiel) |
-| [[M1 Tuning hôte]] | codé, dans `main` (PR #3) ; VM 59/59 ; **installé sur la Victus le 19/12 à 00:00** (tuned rago-gaming, irqbalance, threadirqs, sysctl, zram), `verify` = 0 après redémarrage ; latence mesurée le 19/12 avec le protocole de M0 : **identique à M0** (mêmes pics de ≈ 3,3 ms, ≈ 220 par passe), en C-states `deep` comme `shallow` ; `deep` retenu par défaut (19/12), Victus en `deep` ; frame-times reportés à M2 (pas de jeu) | EN COURS (installé sur matériel) |
+| [[M1 Tuning hôte]] | codé, dans `main` (PR #3) ; VM 59/59 ; **installé sur la Victus le 19/12 à 00:00** (tuned rago-gaming, irqbalance, threadirqs, sysctl, zram), `verify` = 0 après redémarrage ; latence mesurée le 19/12 avec le protocole de M0 : **identique à M0** (mêmes pics de ≈ 3,3 ms, ≈ 220 par passe), en C-states `deep` comme `shallow` ; `deep` retenu par défaut (19/12), Victus en `deep` ; correctifs de la PR #15 (fusionnée le 19/12) réinstallés sur la Victus ; frame-times reportés à M2 (pas de jeu) | EN COURS (installé sur matériel) |
 | [[M14 Profils par jeu]] | codé, dans `main` (PR #4) ; vrai noyau 23/23, VM 43/43 ; jamais testé sur matériel | EN COURS |
 | [[M2 Couche Proton]] | codé, dans `main` (PR #5) ; chroot Ubuntu 25.10 116/116 ; jamais testé sur matériel. Risque vu sur la Victus : écran gris à la connexion (kwin, amdgpu), voir plus bas | EN COURS |
 | [[M3 Chiffrement LUKS]] | codé, dans `main` (PR #6) ; VM UEFI + TPM émulé 90/90 ; jamais testé sur matériel | EN COURS |
