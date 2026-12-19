@@ -24,6 +24,8 @@
 # Étapes root (machine cible) :
 #   mok-gen       crée la clé MOK (openssl) dans /etc/rago/secureboot
 #   mok-enroll    demande l'inscription de la clé au prochain boot (mokutil)
+#   mok-rotate    remplace la clé MOK (ex. EKU « modules seulement » refusée par shim)
+#   mok-delete-old  demande le retrait des anciennes clés MOK (après validation)
 #   install       installe le paquet noyau, puis sign + bootloader
 #   sign          signe le noyau installé (sbsign) et vérifie (sbverify)
 #   bootloader    signe systemd-boot (+ shim si présent), écrit l'entrée
@@ -400,6 +402,9 @@ step_scx() {
 step_mok_gen() {
 	need_root mok-gen
 	if [ -f "$MOK_DIR/MOK.key" ]; then
+		if [ -f "$MOK_DIR/MOK.crt" ] && rago_mok_modsign_only "$MOK_DIR/MOK.crt"; then
+			die "la clé MOK de $MOK_DIR porte l'EKU « modules seulement » : shim la refuse pour systemd-boot et le noyau. Lancer « mok-rotate »"
+		fi
 		log "clé MOK déjà présente ($MOK_DIR) : rien à faire"
 		return
 	fi
@@ -407,6 +412,9 @@ step_mok_gen() {
 	run install -d -m 0700 "$MOK_DIR"
 	local cnf
 	cnf=$(mktemp)
+	# EKU codeSigning SEUL : shim refuse toute clé qui porte aussi l'EKU
+	# 1.3.6.1.4.1.2312.16.1.2 (« modules seulement ») pour vérifier un chargeur
+	# ou un noyau (verify_eku). Constaté sur la Victus le 19/12/2026.
 	cat > "$cnf" <<-EOF
 	[ req ]
 	distinguished_name = dn
@@ -417,7 +425,7 @@ step_mok_gen() {
 	[ v3 ]
 	basicConstraints = critical,CA:FALSE
 	keyUsage = digitalSignature
-	extendedKeyUsage = codeSigning,1.3.6.1.4.1.2312.16.1.2
+	extendedKeyUsage = codeSigning
 	subjectKeyIdentifier = hash
 	authorityKeyIdentifier = keyid
 	EOF
@@ -445,11 +453,51 @@ step_mok_enroll() {
 	run mokutil --list-new
 }
 
+# Remplace une clé MOK inutilisable par shim (EKU « modules seulement ») ou à
+# retirer : l'ancienne paire va dans $MOK_DIR/retiree-<date>/, une nouvelle est
+# créée puis son inscription demandée. L'ancienne reste inscrite tant que
+# « mok-delete-old » n'a pas été lancé (après un démarrage réussi avec la nouvelle).
+# Ensuite : redémarrer (MokManager : Enroll MOK), puis « sign » et « bootloader »
+# pour signer de nouveau le noyau et systemd-boot, et signer de nouveau les modules DKMS.
+step_mok_rotate() {
+	need_root mok-rotate
+	command -v mokutil >/dev/null || die "mokutil absent"
+	[ -f "$MOK_DIR/MOK.key" ] || [ "$dry_run" = 1 ] || die "pas de clé à remplacer : lancer « mok-gen »"
+	local old
+	old="$MOK_DIR/retiree-$(date +%Y%m%d-%H%M%S)"
+	log "ancienne clé MOK déplacée dans $old"
+	run install -d -m 0700 "$old"
+	run mv "$MOK_DIR/MOK.key" "$MOK_DIR/MOK.crt" "$MOK_DIR/MOK.cer" "$old/"
+	step_mok_gen
+	step_mok_enroll
+	log "après le redémarrage : « sign » et « bootloader », puis, une fois Secure Boot validé, « mok-delete-old »"
+}
+
+# Demande le retrait des anciennes clés MOK (dossiers retiree-*) de la MokList,
+# à confirmer au redémarrage dans MokManager (Delete MOK). Les fichiers restent.
+step_mok_delete_old() {
+	need_root mok-delete-old
+	command -v mokutil >/dev/null || die "mokutil absent"
+	local c n=0
+	for c in "$MOK_DIR"/retiree-*/MOK.cer; do
+		[ -f "$c" ] || continue
+		if mokutil --test-key "$c" 2>&1 | grep -q "already enrolled"; then
+			log "retrait demandé : $c"
+			run mokutil --delete "$c"
+			n=$((n + 1))
+		fi
+	done
+	[ "$n" -gt 0 ] || log "aucune ancienne clé MOK encore inscrite"
+}
+
 step_secureboot_status() {
 	if command -v mokutil >/dev/null; then
 		mokutil --sb-state || true
 		if [ -f "$MOK_DIR/MOK.cer" ]; then
 			mokutil --test-key "$MOK_DIR/MOK.cer" || true
+			if rago_mok_modsign_only "$MOK_DIR/MOK.cer"; then
+				warn "clé MOK avec l'EKU « modules seulement » : shim la refusera (mok-rotate)"
+			fi
 		fi
 	else
 		warn "mokutil absent"
@@ -505,6 +553,14 @@ sbsign_file() {
 		log "$(basename "$f") déjà signé par la clé MOK"
 		return
 	fi
+	# Signature d'une autre clé (ex. ancienne clé MOK après « mok-rotate ») : retirée
+	# d'abord, pour que le fichier ne garde que la signature de la clé actuelle.
+	local i=0
+	while [ "$dry_run" = 0 ] && [ "$i" -lt 4 ] && sbverify --list "$f" 2>/dev/null | grep -q '^signature [0-9]'; do
+		log "retrait d'une ancienne signature de $(basename "$f")"
+		run sbattach --remove "$f"
+		i=$((i + 1))
+	done
 	log "signature de $f"
 	run sbsign --key "$MOK_DIR/MOK.key" --cert "$MOK_DIR/MOK.crt" --output "$f.signed" "$f"
 	run mv "$f.signed" "$f"
@@ -796,6 +852,8 @@ for s in "${steps[@]}"; do
 	all) step_deps; step_fetch; step_prepare; step_config; step_verify; step_build; step_package; step_scx ;;
 	mok-gen) step_mok_gen ;;
 	mok-enroll) step_mok_enroll ;;
+	mok-rotate) step_mok_rotate ;;
+	mok-delete-old) step_mok_delete_old ;;
 	install) step_install ;;
 	sign) step_sign ;;
 	bootloader) step_bootloader ;;

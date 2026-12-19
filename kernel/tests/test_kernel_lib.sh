@@ -185,5 +185,23 @@ check_rc "systemd-boot reconnu" 0 rago_is_sdboot "$tmp/sdboot.efi"
 check_rc "autre chargeur laissé" 1 rago_is_sdboot "$tmp/bootmgfw.efi"
 check_rc "chargeur absent" 1 rago_is_sdboot "$tmp/absent.efi"
 
+# --- clé MOK : EKU « modules seulement » refusée par shim ---------------------------------
+if command -v openssl >/dev/null; then
+	mkcert() { # mkcert <fichier> <eku>
+		openssl req -new -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=test MOK/" \
+			-addext "basicConstraints=critical,CA:FALSE" -addext "keyUsage=digitalSignature" \
+			-addext "extendedKeyUsage=$2" -keyout "$1.key" -out "$1" >/dev/null 2>&1
+	}
+	mkcert "$tmp/mok-bon.crt" "codeSigning"
+	mkcert "$tmp/mok-modsign.crt" "codeSigning,1.3.6.1.4.1.2312.16.1.2"
+	openssl x509 -in "$tmp/mok-modsign.crt" -outform DER -out "$tmp/mok-modsign.cer"
+	check_rc "MOK codeSigning seul : accepté" 1 rago_mok_modsign_only "$tmp/mok-bon.crt"
+	check_rc "MOK avec EKU modules : signalé (PEM)" 0 rago_mok_modsign_only "$tmp/mok-modsign.crt"
+	check_rc "MOK avec EKU modules : signalé (DER)" 0 rago_mok_modsign_only "$tmp/mok-modsign.cer"
+	check_rc "MOK illisible" 2 rago_mok_modsign_only "$tmp/absent.crt"
+else
+	echo "openssl absent : tests de la clé MOK sautés"
+fi
+
 echo "test_kernel_lib : $pass réussis, $fail échoués"
 [ "$fail" -eq 0 ]

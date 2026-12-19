@@ -169,6 +169,11 @@ if command -v mokutil >/dev/null; then
 		else
 			fail "clé MOK Rago non inscrite (build_rago_kernel.sh mok-enroll)"
 		fi
+		if rago_mok_modsign_only "$MOK_DIR/MOK.cer"; then
+			fail "clé MOK avec l'EKU « modules seulement » : shim la refuse (build_rago_kernel.sh mok-rotate)"
+		else
+			pass "clé MOK utilisable par shim (EKU sans « modules seulement »)"
+		fi
 	else
 		fail "clé MOK absente ($MOK_DIR/MOK.cer)"
 	fi

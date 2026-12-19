@@ -215,3 +215,15 @@ rago_ab_mode() {
 rago_is_sdboot() {
 	[ -f "$1" ] && grep -qa 'systemd-boot' "$1"
 }
+
+# rago_mok_modsign_only <certificat PEM ou DER> : vrai (0) si le certificat porte
+# l'EKU 1.3.6.1.4.1.2312.16.1.2 (« signature de modules seulement »). shim refuse
+# une telle clé pour vérifier un chargeur ou un noyau (verify_eku) : avec elle,
+# systemd-boot signé MOK est rejeté (« Verification failed: (0x1A) Security
+# Violation ») dès que Secure Boot est actif. Code 2 si le certificat est illisible.
+rago_mok_modsign_only() {
+	local txt
+	txt=$(openssl x509 -in "$1" -noout -text 2>/dev/null ||
+		openssl x509 -inform der -in "$1" -noout -text 2>/dev/null) || return 2
+	printf '%s\n' "$txt" | grep -q '1\.3\.6\.1\.4\.1\.2312\.16\.1\.2'
+}
