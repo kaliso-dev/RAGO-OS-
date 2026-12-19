@@ -1,7 +1,7 @@
 ---
 type: règle
 tags: [décisions]
-maj: 2026-12-18
+maj: 2026-12-19
 ---
 # Décisions
 
@@ -74,6 +74,7 @@ Ce ne sont pas des décisions de Sofiene : choix d'implémentation faits pendant
 
 ## Choix techniques de Claude (M1, 13/11) — à valider par Sofiene
 - **C-states : `deep` par défaut** (aucune limite) ; `shallow` (= latency-performance, C1 max) et `poll` en option (`--cstates`). Raison : sur portable et sur X3D, bloquer les C-states profonds chauffe et peut baisser le boost des cœurs actifs. À trancher par la mesure 1 % low ([[M1 Tuning hôte]]).
+  - **Tranché le 19/12 par Claude**, à la demande de Sofiene (« faut la meilleur config la plus optimiser pas seulement pour moi mais les autres machines ») : **`deep` reste le défaut pour toutes les machines**. Mesuré sur la Victus le 19/12 : latence identique en `deep` et en `shallow` (pics de 3,3 ms inchangés). `shallow` ne sert que par jeu, via un profil [[M14 Profils par jeu]], si le 1 % low (avec [[M2 Couche Proton]]) le justifie. Victus remise en `deep` le 19/12 à 01:33.
 - **swappiness = 10 gardé** (demandé) malgré zram : zram reste un dernier recours.
 - **zram = moitié de la RAM, 8 Gio max, zstd, priorité 100** ; **zswap coupé** quand zram est actif (pas de double compression).
 - **HDD → bfq**, SSD SATA / eMMC → mq-deadline, NVMe → none (`--nvme-scheduler mq-deadline` possible).
