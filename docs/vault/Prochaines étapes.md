@@ -13,7 +13,7 @@ Retour à [[Projet]]. Voir [[État actuel]] et [[Reprendre le projet]].
 2. **Mesurer Arch sans scx_rago**, avec le même protocole et le même état thermique que les mesures du 16/12 (entrée systemd-boot d'Arch, noyau 7.3.8).
    - `runner.sh` s'arrête si scx_rago n'est pas actif : il faut une variante.
    - À décider : mesurer aussi le noyau Rago avec scx_rago arrêté ([[Questions ouvertes]]).
-3. **Diagnostiquer l'écran gris** à la connexion (kwin « Modeset failed », amdgpu « Pageflip timed out »).
+3. **Diagnostiquer l'écran gris** à la connexion (kwin « Modeset failed », amdgpu « Pageflip timed out ») : **fait le 19/12**. Les « Modeset failed » sont des essais ratés de kwin au premier affichage, sans effet visible, rien à corriger. Reste à surveiller le « Pageflip timed out » pendant M2 (voir [[Questions ouvertes]]).
 4. **[[M1 Tuning hôte]] sur la Victus : installé le 19/12, latence identique à M0** (les pics de ≈ 3,3 ms restent). `--cstates shallow` mesuré aussi le 19/12 : identique, les pics ne viennent pas des C-states (`deep` retenu par défaut, Victus remise en `deep`). Les 2 défauts vus (zswap en double, `bfq` sur le SSD USB) sont corrigés (PR #15, fusionnée le 19/12) et réinstallés sur la Victus. Reste : le 1 % low avec M2. Ensuite seulement, optimiser M0 plus loin ( `-march=znver3`, AutoFDO / Propeller, réglage de scx_rago, `mitigations=off` au choix de Sofiene). Puis **[[M14 Profils par jeu]], puis [[M2 Couche Proton]]**, avec le 1 % low sous MangoHud. Commandes dans [[État actuel]].
 5. **PR des correctifs** (avec l'accord de Sofiene) :
    - `kernel/build_rago_kernel.sh` : `log` sur `>&2`, boucle du manifeste sous `set -e`, dépendance `rsync`, `install` qui signe déjà, `lock` qui touche les commentaires ;
