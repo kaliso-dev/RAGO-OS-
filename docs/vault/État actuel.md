@@ -1,7 +1,7 @@
 ---
 type: pilotage
 tags: [état, pilotage]
-maj: 2026-12-18
+maj: 2026-12-19
 ---
 # État actuel (18/12/2026)
 
@@ -23,6 +23,11 @@ Pour repartir vite : [[Reprendre le projet]]. Voir aussi [[Prochaines étapes]],
 | #9 | M7, branche `claude/m7-bibliotheque-partagee` | ouverte le 14/11, remise à jour sur `main` puis fusionnée le 18/12 (commit de fusion `1420497`) |
 | #10 | hook Rago Hub pour les fils cloud (`.claude/hooks/hub.py`, `.claude/hooks/rago-hub-report.py`, `.claude/settings.json`) | fusionnée le 26/11 |
 | #11 | vault du 18/12 (branche `claude/vault-etat-18-12`, note [[Reprendre le projet]]) | fusionnée le 18/12 (commit de fusion `6dfc6f7`) |
+| #13 | vault des fusions du 18/12 (branche `claude/vault-fusions-m7-18-12`) | ouverte le 18/12 |
+| #14 | M6 Fast OS Switch + vault (branche `claude/m6-fast-os-switch`, empilée sur #13 : fusionner #13 d'abord) | ouverte le 18/12 |
+| #15 | correctifs [[M1 Tuning hôte]] (zswap en double, disques USB en mq-deadline), branche `claude/m1-correctifs-victus` | fusionnée le 19/12 (commit de fusion `77cdb7b`) |
+| #16 | vault M1 sur la Victus, fusionnée dans la branche de la #14 (pas dans `main`) | fusionnée le 19/12 (`43a4905`) |
+| #18 | [[M1 Tuning hôte]] : économie d'énergie du Wi-Fi coupée par défaut (cause des pics de ≈ 3,3 ms, [[Pics de latence Victus]]), branche `claude/m1-wifi-economie-energie` ; installée sur la Victus le 19/12 (`verify` 37 OK) | fusionnée le 19/12 (commit de fusion `078e83b`) |
 | #12 | vault du 18/12 au soir (boucle de logind arrêtée, BIOS vérifié, option A datée du 12/12), branche `claude/vault-logind-bios-option-a-18-12` | fusionnée le 18/12 (commit de fusion `0c4506e`) |
 
 ## Tableau des modules
@@ -31,14 +36,14 @@ Pour repartir vite : [[Reprendre le projet]]. Voir aussi [[Prochaines étapes]],
 | Architecture | 2 couches (Proton natif + Fast OS Switch), VM abandonnée | DÉCIDÉ |
 | Plan technique | bible v7 + 4 études dans `docs/plan/` | CONFIRMÉ |
 | [[M0 Noyau scx_rago]] | dans `main` (PR #1). **Testé sur matériel (VictusHP, 12–16/12)** : noyau `6.18.13-rago` (CachyOS + BORE, Clang, x86-64-v3) construit, empaqueté, installé et signé MOK ; scx_rago chargé ; clé MOK inscrite ; chaîne shim → systemd-boot → noyau en place. Latence fiable : moyenne ≈ 4,2 µs, 99,98 % des réveils ≤ 25 µs, pics de 2 à 3,3 ms qui viennent de la plateforme. **Pas encore validé : Secure Boot actif** (le firmware HP refuse le shim). Restent aussi : la comparaison avec Arch sans scx_rago, les défauts du script de build et 2 fichiers à committer | EN COURS (testé sur matériel, partiel) |
-| [[M1 Tuning hôte]] | codé, dans `main` (PR #3) ; VM 59/59 ; jamais testé sur matériel | EN COURS |
+| [[M1 Tuning hôte]] | codé, dans `main` (PR #3) ; VM 59/59 ; **installé sur la Victus le 19/12 à 00:00** (tuned rago-gaming, irqbalance, threadirqs, sysctl, zram), `verify` = 0 après redémarrage ; latence mesurée le 19/12 avec le protocole de M0 : **identique à M0** (mêmes pics de ≈ 3,3 ms, ≈ 220 par passe), en C-states `deep` comme `shallow` ; `deep` retenu par défaut (19/12), Victus en `deep` ; correctifs de la PR #15 (fusionnée le 19/12) réinstallés sur la Victus ; frame-times reportés à M2 (pas de jeu) | EN COURS (installé sur matériel) |
 | [[M14 Profils par jeu]] | codé, dans `main` (PR #4) ; vrai noyau 23/23, VM 43/43 ; jamais testé sur matériel | EN COURS |
 | [[M2 Couche Proton]] | codé, dans `main` (PR #5) ; chroot Ubuntu 25.10 116/116 ; jamais testé sur matériel. Risque vu sur la Victus : écran gris à la connexion (kwin, amdgpu), voir plus bas | EN COURS |
 | [[M3 Chiffrement LUKS]] | codé, dans `main` (PR #6) ; VM UEFI + TPM émulé 90/90 ; jamais testé sur matériel | EN COURS |
 | [[M4 Updates A-B]] | codé, dans `main` (PR #7) ; VM Secure Boot + TPM émulé 141/141 ; jamais testé sur matériel | EN COURS |
 | [[M5 Micro-Windows]] | codé, **fusionné dans `main` (PR #8, 14/11)** ; côté Linux testé (conteneur, VM) ; jamais exécuté côté Windows ni testé sur matériel | EN COURS |
 | [[M7 Bibliothèque partagée]] | codé le 14/11, **fusionné dans `main` le 18/12 (PR #9)** : partition NTFS RAGO-LIB montée par Linux avec ntfs3 (jamais ntfs-3g ni `force`), en écriture seulement si Windows s'est arrêté proprement (état dans RAGO-COMM) ET si le volume est propre sur le disque, sinon lecture seule ; hibernation de Linux refusée tant qu'un NTFS est monté ; requêtes install / launch (Steam, Epic, Riot) ; agent Windows (`C:\Rago\agent`) : RAGO-LIB en ligne au démarrage après « running » (réparée si « sale »), hors ligne à l'arrêt avant « off », verrou démarrage / arrêt, clients officiels, finalisation dans la session du joueur ; relecture indépendante (23 signalements, tous traités) ; tests Linux 58 en conteneur, VM qemu 66/66 (noyau Ubuntu 6.8, vrai ntfs3, systemd 255 ; les 58 tests repassés en vrai NTFS), agent 45/45 et charge utile 23/23 en lecture statique ; PR #9 fusionnée le 18/12 ; **jamais exécuté côté Windows ni testé sur matériel** | EN COURS |
-| [[M6 Fast OS Switch]] | lancé le 18/12 à la demande du chef ; rien de poussé (le chef veut être consulté avant tout push) | EN COURS |
+| [[M6 Fast OS Switch]] | première version codée le 18/12 sur la branche **locale** `claude/m6-fast-os-switch` (pas poussée, le chef veut être consulté avant) : `rago-switch` côté Linux (BootNext vers le micro-Windows, mode rapide = redémarrage, mode preserve = hibernation qui redémarre, retour automatique) et nouveau shell Windows `windows/rago-shell/` (image de continuité, lancement par l'agent M7, retour à la fermeture du jeu). Tests : sur le Mac 45 + 2 sautés, **sur la Victus 47/47** (18/12 au soir, sans root, dans `/tmp`), shell 19/19 en lecture. Corrigé après les tests sur la Victus : `setup_fast_switch.sh check` sous `--root`, et **choix `auto` du Windows** (il prenait le Windows de Sofiene ; désormais seul un Windows sur le disque de RAGO-COMM compte). `rago-switch check` réel en lecture seule : refus attendus (pas de RAGO-COMM, pas d'hibernation : M3 / M5 pas installés). Commits locaux `0b5c8c3`, `b21af25`. **Aucune vraie bascule, jamais exécuté côté Windows** | EN COURS |
 | M8 à M13 | rien d'écrit ; ordre : M8 → M9 → M10 → M11 → M12 → M13 | CONFIRMÉ |
 | Machine de test | VictusHP de Sofiene, Arch sur un SSD externe en USB (détail dans [[Prérequis matériel]]) | CONFIRMÉ |
 | Modèle économique | freemium (base gratuite + Rago Pro ~30-40 € une fois), Console premium plus tard | À DÉCIDER ([[Monétisation]]) |
@@ -62,7 +67,7 @@ Pour repartir vite : [[Reprendre le projet]]. Voir aussi [[Prochaines étapes]],
   - p99 de 5 à 8 µs ;
   - p99.9 de 7 à 12 µs ;
   - une seule passe sort du lot (série du 16/12 à 02:21, rt-3) : p99 13 µs, p99.9 22 µs ;
-  - max ≈ 3,3 ms ;
+  - max ≈ 3,3 ms (19/12 : venait de l'économie d'énergie du Wi-Fi ; coupée, max 136–366 µs et 0 pic > 1 ms, voir [[Pics de latence Victus]]) ;
   - environ 200 à 240 pics > 1 ms par passe de 5 min ;
   - hwlatdetect : 0 dépassement ;
   - **other = rt sous scx_rago**.
@@ -77,6 +82,7 @@ Pour repartir vite : [[Reprendre le projet]]. Voir aussi [[Prochaines étapes]],
   - cyclictest rt et other « pas meilleurs » que la référence Arch, alors que les écarts sont minimes (max 3107 contre 3111 µs, moyenne entière 4 contre 3). Le critère est trop bruité.
 
 ## Problèmes connus (Victus)
+- **SSD externe qui décroche ~5 min après le démarrage** (18/12 au soir) : erreurs d'E/S sur `sda`, `sshd-session` / `sudo` / `grep` illisibles, puis plantage de Plasma. Cause : mode UAS du boîtier Ugreen (puce Realtek RTL9210, `0bda:9210`). **Le SSD est sain** (lu en entier sur le Mac, `dd` sans erreur, secteur fautif 115665240 lu en 4 ms). **Contournement** : `usb-storage.quirks=0bda:9210:u` (UAS coupé pour ce boîtier) tapé au menu de systemd-boot (touche `e`, clavier QWERTY) ; tenu plus de 2 h sans erreur. **Rendu permanent le 18/12 à 23:51** (accord de Sofiene) : `RAGO_CMDLINE_EXTRA="usb-storage.quirks=0bda:9210:u"` dans `/etc/rago/kernel.conf` et ajouté à la ligne `options` de `/boot/loader/entries/rago.conf` (copies d'origine : `/root/kernel.conf.avant-correctif-usb`, `/root/rago.conf.avant-correctif-usb`). Chargeur et firmware pas touchés. Pas encore redémarré pour le vérifier. Une clé SSH écrite pendant la panne a été perdue : `~/.ssh/authorized_keys` de `rago` réécrit ensuite (clé du MacBook).
 - **Écran gris à la connexion** (démarrage du 16/12, 11:26) : kwin « Modeset failed », amdgpu « Pageflip timed out ». C'est un risque pour [[M2 Couche Proton]] et gamescope. Pas encore diagnostiqué. Les journaux de ce démarrage sont perdus (rotation, voir plus bas) : il faudra reproduire le problème.
 - **Fermer le capot = arrêt sale.** Le 16/12 à 08:35, « Lid closed » a mis la machine en veille, et elle ne s'est jamais réveillée proprement : le journal s'arrête à « PM: suspend entry ».
   - Contournement pendant les mesures : `sleep`, `suspend`, `hibernate` et `hybrid-sleep.target` masqués, et mesures lancées sous `systemd-inhibit`.
@@ -121,7 +127,7 @@ Pour repartir vite : [[Reprendre le projet]]. Voir aussi [[Prochaines étapes]],
 
 ## Ce qui attend Sofiene
 1. **Secure Boot, option A** ([[Décisions]]) : finir l'étape B (diagnostic), puis installer le shim plus récent, réactiver Secure Boot et relancer le test de M0. Détail dans [[Prochaines étapes]].
-2. Dire si les choix techniques de M7 conviennent ([[Décisions]], « Choix techniques de Claude (M7) ») : la PR #9 est fusionnée depuis le 18/12. [[M6 Fast OS Switch]] est lancé avec Claude (module dur) ; accord à donner avant tout push.
+2. Dire si les choix techniques de M7 conviennent ([[Décisions]], « Choix techniques de Claude (M7) ») : la PR #9 est fusionnée depuis le 18/12. [[M6 Fast OS Switch]] : première version codée en local ; accord à donner pour pousser la branche et ouvrir la PR, et choix techniques de M6 à relire ([[Décisions]]).
 3. Accord pour la PR des correctifs de scripts et de `sources.lock` (section « À committer »).
 
 ## Comment tester les modules suivants sur la Victus

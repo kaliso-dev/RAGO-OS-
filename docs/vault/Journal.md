@@ -1,7 +1,7 @@
 ---
 type: pilotage
 tags: [journal]
-maj: 2026-12-18
+maj: 2026-12-19
 ---
 # Journal
 
@@ -65,3 +65,28 @@ Une ligne datée par événement marquant. Retour à [[Projet]].
   - PR #12 (vault du soir) fusionnée : commit de fusion `0c4506e`.
   - Branche de la PR #9 remise à jour sur `main` (conflits du vault dans [[Journal]] et [[État actuel]] résolus en gardant les deux), puis PR #9 fusionnée : commit de fusion `1420497`. [[M7 Bibliothèque partagée]] est dans `main`.
   - [[M6 Fast OS Switch]] lancé ; le chef veut être consulté avant tout push.
+- **18/12/2026 (soir, M6)** — Première version de [[M6 Fast OS Switch]] codée sur la branche locale `claude/m6-fast-os-switch` (pas poussée) :
+  - côté Linux : `rago-switch` (`host/bin/rago-switch-to-windows.sh`, `host/lib/rago_switch.py`), service de retour, crochet de veille, `host/setup_fast_switch.sh` ;
+  - côté Windows : `windows/rago-shell/` (shell, image de continuité), copié dans `C:\Rago\shell` par `compile_micro_engine.ps1` ; le shell de M5 devient le shell de maintenance ;
+  - tests sur le Mac : Linux 40 passés + 2 sautés (installation, `install` GNU absent), shell Windows 19/19 en lecture ; rien d'exécuté sur Windows ni sur la Victus.
+- **18/12/2026 (soir, Victus)** — Sur demande de Sofiene (« faire tous les tests » en SSH) :
+  - panne trouvée : le SSD externe décrochait ~5 min après chaque démarrage (UAS + puce RTL9210 du boîtier Ugreen) ; SSD sain (lecture complète sur le Mac) ; contourné pour un démarrage par `usb-storage.quirks=0bda:9210:u` ;
+  - tests sans root dans `/tmp` (rien écrit sur le SSD) : M6 42/42 après une correction de `setup_fast_switch.sh check`, M7 et M1 à M5 OK, tests Rust de M14 instables (2 passages sur 4) ;
+  - `rago-switch check` (lecture seule) : `auto` a pris le Windows de Sofiene pour le micro-Windows : à corriger avant toute bascule ([[Questions ouvertes]]).
+- **18/12/2026 (nuit)** — Sur l'accord de Sofiene, correction de [[M6 Fast OS Switch]] : en `auto`, seul un Windows sur le disque de RAGO-COMM peut être choisi (le Windows de Sofiene n'est jamais pris). Tests 47/47 sur le Mac et sur la Victus, `check` réel en lecture seule conforme. SSD de la Victus stable 2 h avec le correctif USB (aucune erreur).
+- **18/12/2026 (nuit, suite)** — État réel de la Victus relevé : M0 actif (noyau `6.18.13-rago`, PREEMPT complet, 1000 Hz, scx_rago chargé), CPU en `performance` ; M1 à M5 pas installés. Pistes d'optimisation de M0 notées dans [[Prochaines étapes]] (à décider après une mesure avec M1). Rappel de Sofiene : le vault est la source de vérité, tout l'état du projet doit y être à jour en permanence ([[Décisions]]).
+- **18/12/2026 (23:50)** — Sur l'accord de Sofiene : branches poussées, PR #13 (vault) et #14 (M6, empilée sur #13) ouvertes ; correctif USB du SSD rendu permanent sur la Victus (`kernel.conf` + `rago.conf`, copies dans `/root`), Sofiene a tapé le mot de passe sudo.
+- **19/12/2026 (00:00)** — [[M1 Tuning hôte]] installé sur la Victus, sur l'accord de Sofiene : `perf` 7.3.8 pris sur l'archive d'Arch (absent des miroirs, base pacman du 12/12), tuned + irqbalance, `install` par défaut, entrée de démarrage refaite, redémarrage. `verify` = 0 après redémarrage. Mesure de latence (protocole de M0, 36 min) lancée à 00:01 dans `~/m1-mesure-20261219-0001/`. Frame-times impossibles pour l'instant (ni Steam, ni MangoHud, ni jeu) : reportés à [[M2 Couche Proton]].
+- **19/12/2026 (00:38)** — Mesure de latence après [[M1 Tuning hôte]] finie (`~/m1-mesure-20261219-0001/`) : identique à M0 (moyenne 4,18–4,23 µs, p99 5–6 µs, max 3,2–3,3 ms, 202 à 234 pics > 1 ms par passe, hwlatdetect 0). M1 ne change pas les pics : ils ne viennent pas de la gestion d'énergie, des IRQ ni du watchdog.
+- **19/12/2026 (01:21)** — Mesure avec [[M1 Tuning hôte]] en C-states `shallow` (`~/m1-mesure-20261219-0044/`) : identique (moyenne 4,19–4,47 µs, max 3,3 ms, 198 à 229 pics > 1 ms par passe). Les pics ne viennent pas des C-states. Victus laissée en `shallow` en attendant l'avis de Sofiene.
+- **19/12/2026 (01:33)** — Décision : C-states `deep` par défaut pour toutes les machines ([[Décisions]]) ; Victus remise en `deep` (`verify` 35 OK).
+- **19/12/2026 (nuit)** — Sur l'accord de Sofiene, 2 défauts de [[M1 Tuning hôte]] corrigés (branche `claude/m1-correctifs-victus`, commit `4209882`) : `zswap.enabled=0` en double sur la ligne de démarrage, et `bfq` donné aux SSD en USB. Tests sur la Victus : 108/108 et 96/96. Branches poussées.
+- **19/12/2026 (01:54)** — Sur l'accord de Sofiene (« ok go fusionner remettre le victus sur la bonne version ») : PR #15 (correctifs [[M1 Tuning hôte]]) fusionnée dans `main` (`77cdb7b`), PR #16 (vault M1) fusionnée dans la branche de la PR #14 (`43a4905`). Dépôt de la Victus avancé sur `main` (`77cdb7b`, les 2 fichiers de M0 non commités gardés). M1 corrigé réinstallé (`deep`), redémarrage : ligne de démarrage sans doublon, SSD USB en `mq-deadline`, `verify` = 0.
+- **19/12/2026 (02:05)** — Pics de ≈ 3,3 ms : une sonde sans root trouve, au repos, un blocage de 3 à 6 ms toutes les 2 s pile sur 1 à 2 cœurs (≈ 150 par 5 min, comme les ~220 pics de M0 / M1). Travail périodique du noyau à nommer par une trace ; piste en tête : le Wi-Fi rtw89. Détail : [[Pics de latence Victus]].
+- **19/12/2026 (02:15)** — Trace root : chaque blocage de 2 s démarre avec un travail Wi-Fi `cfg80211_wiphy_work` (pilote rtw89, RTL8852AE) de ≈ 11 ms. Cause probable des pics de ≈ 3,3 ms : le Wi-Fi, pas Rago. À confirmer sans Wi-Fi ([[Pics de latence Victus]]).
+- **19/12/2026 (02:28)** — Confirmé : sans Wi-Fi, 7 retards > 500 µs en 60 s (max 1,7 ms) ; Wi-Fi remis, 258 (max 7,7 ms). Les pics de M0 / M1 viennent du pilote Wi-Fi rtw89 de la Victus ([[Pics de latence Victus]]).
+- **19/12/2026 (02:34)** — Réglage trouvé : couper l'économie d'énergie du Wi-Fi (NetworkManager `powersave = 2`) enlève les blocages (3 à 5 retards en 60 s au lieu de 199 à 258). Le paramètre `disable_ps_mode` de rtw89 n'y fait rien. Sur la Victus, l'économie d'énergie reste probablement coupée jusqu'au prochain redémarrage ([[Pics de latence Victus]]).
+- **19/12/2026 (03:19)** — Mesure au protocole M0 avec l'économie d'énergie du Wi-Fi coupée (`~/pics-mesure-20261219-0243/`) : **0 pic > 1 ms** sur les 6 passes, max 136–366 µs, moyenne 4,01–4,04 µs (avant : ≈ 220 pics et max 3,3 ms). Les pics de la Victus venaient du Wi-Fi, pas de Rago OS ([[Pics de latence Victus]]).
+- **19/12/2026 (10:25)** — Décision de Rago : [[M1 Tuning hôte]] coupe l'économie d'énergie du Wi-Fi par défaut ([[Décisions]]). Codé sur la branche locale `claude/m1-wifi-economie-energie` (`1a7f900`) : fichier NetworkManager `wifi.powersave = 2`, coupure tout de suite par `iw` (ajouté à `deps`), remise à la désinstallation ou avec `--wifi-powersave keep`, contrôle dans `verify`. Tests 117/117 et 122/122 sans root sur la Victus. Pas poussé, pas installé sur la Victus.
+- **19/12/2026 (10:33)** — Sur l'accord de Rago : branche `claude/m1-wifi-economie-energie` poussée, **PR #18** ouverte ; M1 installé sur la Victus avec le réglage Wi-Fi (`iw` installé, `verify` 37 OK, Wi-Fi sans économie d'énergie). Sonde de 60 s : 3 retards, max 1,18 ms ([[M1 Tuning hôte]]).
+- **19/12/2026 (10:46)** — Sur le « fusionne » de Rago : PR #18 (réglage Wi-Fi de [[M1 Tuning hôte]]) fusionnée dans `main` (`078e83b`).

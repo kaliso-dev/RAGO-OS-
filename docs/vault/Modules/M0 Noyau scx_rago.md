@@ -99,7 +99,7 @@ Actif quand `/etc/rago/update.conf` existe ([[M4 Updates A-B]], `rago-update set
   - **other = rt sous scx_rago**, à moins de 0,05 µs près sur la moyenne.
   - Les mesures 2 et 3 se reproduisent.
   - 99,98 % des réveils sont ≤ 25 µs.
-  - Les pics de 2 à 3,3 ms touchent tous les threads, en rt comme en other, avec hwlatdetect à 0 ; la référence d'Arch a les mêmes maxima. Ils viennent donc de la plateforme, pas de scx_rago (source exacte : [[Questions ouvertes]]).
+  - Les pics de 2 à 3,3 ms touchent tous les threads, en rt comme en other, avec hwlatdetect à 0 ; la référence d'Arch a les mêmes maxima. Ils viennent donc de la plateforme, pas de scx_rago. **Source trouvée le 19/12** : l'économie d'énergie du Wi-Fi (pilote rtw89) ; coupée, 0 pic > 1 ms et max 136–366 µs ([[Pics de latence Victus]]).
   - **La chaleur influe** : la série à 66–68 °C a une moyenne plus haute (5,1 contre 4,2 µs).
   - **Pas encore fait** : la même mesure sous Arch sans scx_rago, au même état thermique.
 - Scripts de la mesure : `runner.sh` et `analyse.py`, dans chaque dossier ; résumé dans `resume.txt`. Pas dans le dépôt.
