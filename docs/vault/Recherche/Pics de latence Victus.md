@@ -60,9 +60,26 @@ Avec le protocole de M0 (hwlatdetect 5 min, puis 3 × cyclictest rt + other sous
 - **État de la Victus après le test** : réglage NetworkManager remis comme avant (`0 (default)`, `disable_ps_mode=N`), mais **l'économie d'énergie de la carte reste probablement coupée jusqu'au prochain redémarrage** (ou rechargement du pilote).
 - Chiffres à confirmer par une mesure au protocole M0 (36 min, sous charge).
 
+## 19/12/2026, 02:43–03:19 — mesure au protocole M0 : les pics ont disparu
+- Accord de Rago (« oui lance »). `~/pics-mesure.sh` (lancé par `sudo systemd-run --unit=rago-pics-mesure`) : économie d'énergie du Wi-Fi coupée par NetworkManager (`powersave = 2`, reconnexion), puis `runner.sh` et `analyse.py` de la série du 16/12 à 16:20, à l'identique. Dossier `~/pics-mesure-20261219-0243/` sur la Victus. Noyau Rago + scx_rago + M1 (`deep`), secteur, 100 °C sous charge (comme les séries de M0 à 100 °C). Réglage NetworkManager remis à `default` à la fin.
+
+| passe | moyenne (µs) | p99 | p99.9 | max (µs) | pics > 1 ms |
+|---|---|---|---|---|---|
+| rt-1 | 4,03 | 5 | 7 | 185 | 0 |
+| rt-2 | 4,01 | 5 | 7 | 136 | 0 |
+| rt-3 | 4,01 | 5 | 7 | 168 | 0 |
+| other-1 | 4,04 | 6 | 7 | 341 | 0 |
+| other-2 | 4,03 | 5 | 8 | 323 | 0 |
+| other-3 | 4,02 | 5 | 7 | 366 | 0 |
+
+- hwlatdetect : 0 dépassement.
+- **Avant (M0 et M1, Wi-Fi par défaut)** : max 3209–3333 µs, 198 à 237 pics > 1 ms par passe. **Après** : max 136–366 µs, **0 pic > 1 ms**. La moyenne baisse aussi un peu (4,01–4,04 µs contre 4,18–4,46).
+- **Question résolue** : les pics de ≈ 3,3 ms venaient de l'économie d'énergie du Wi-Fi (pilote rtw89 de la RTL8852AE), pas du noyau Rago, de scx_rago ni de M1. Les comparaisons prévues (noyau Rago sans scx_rago, Arch seul) ne sont plus nécessaires pour ce sujet.
+- Petit défaut vu : `runner.sh` garde son verrou anti-veille jusqu'à 30 min après DONE, en attendant un fichier `LIBERE` ; le script appelant attend donc lui aussi. `LIBERE` posé à la main à 03:21.
+
 ## Suite
 1. ~~Trace root de 12 s~~ (faite à 02:15, voir plus haut) (`/tmp/rago-trace.sh` : événements workqueue et IRQ avec l'horloge `mono`, sonde en même temps, traceur remis comme avant) pour nommer la fonction qui tourne toutes les 2 s. Lancée à 02:10, le mot de passe sudo n'a pas été tapé (délai dépassé) : à relancer.
-2. ~~Confirmer sans Wi-Fi~~ (fait à 02:28). Reste : nommer la fonction de rtw89 (coupe aussi le SSH, accord de Rago), puis nommer la fonction de rtw89 (function_graph), ~~chercher un réglage~~ (trouvé à 02:34 : économie d'énergie du Wi-Fi coupée), puis mesurer au protocole M0.
+2. ~~Confirmer sans Wi-Fi~~ (fait à 02:28). Reste : nommer la fonction de rtw89 (coupe aussi le SSH, accord de Rago), puis nommer la fonction de rtw89 (function_graph), ~~chercher un réglage~~ (trouvé à 02:34 : économie d'énergie du Wi-Fi coupée), ~~puis mesurer au protocole M0~~ (fait de 02:43 à 03:19 : 0 pic).
 3. Ensuite seulement, si besoin : noyau Rago sans scx_rago, Arch seul.
 
 ## Décision à prendre

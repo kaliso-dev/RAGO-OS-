@@ -73,7 +73,7 @@ statut: EN COURS
 
 - hwlatdetect : 0 dépassement du seuil de 50 µs (comme M0).
 - **Comparaison avec M0 seul** (séries à 100 °C du 16/12 à 02:21, 14:18 et 16:20) : moyenne 4,19–4,46 µs, p99 5–13, max 3249–3333 µs, **206 à 232 pics > 1 ms par passe**. Avec M1 : moyenne 4,18–4,23, p99 5–6, max 3209–3319, **202 à 234 pics**. Les écarts sont dans le bruit d'une série à l'autre.
-- **Conclusion** : M1 ne dégrade pas la latence, mais ne l'améliore pas non plus. Les pics de ≈ 3,3 ms ne viennent donc ni du profil d'énergie de la plateforme (`balanced` → `performance`), ni des IRQ non threadées, ni du watchdog, ni de `vm.stat_interval`. Leur origine reste à trouver ([[Questions ouvertes]]). Pistes : C-states `shallow` / `poll` de M1, puis comparaison noyau Rago sans scx_rago et Arch.
+- **Conclusion** : M1 ne dégrade pas la latence, mais ne l'améliore pas non plus. Les pics de ≈ 3,3 ms ne viennent donc ni du profil d'énergie de la plateforme (`balanced` → `performance`), ni des IRQ non threadées, ni du watchdog, ni de `vm.stat_interval`. Origine trouvée le 19/12 : l'économie d'énergie du Wi-Fi (pilote rtw89) ; coupée, 0 pic > 1 ms ([[Pics de latence Victus]]). Proposition : que M1 la coupe (décision à prendre). Pistes : C-states `shallow` / `poll` de M1, puis comparaison noyau Rago sans scx_rago et Arch.
 - 0 erreur d'E/S sur le SSD pendant toute la mesure (correctif USB permanent).
 
 ## Mesure avec C-states `shallow` (19/12/2026, 00:44–01:21)

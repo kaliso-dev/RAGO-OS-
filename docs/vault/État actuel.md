@@ -66,7 +66,7 @@ Pour repartir vite : [[Reprendre le projet]]. Voir aussi [[Prochaines étapes]],
   - p99 de 5 à 8 µs ;
   - p99.9 de 7 à 12 µs ;
   - une seule passe sort du lot (série du 16/12 à 02:21, rt-3) : p99 13 µs, p99.9 22 µs ;
-  - max ≈ 3,3 ms ;
+  - max ≈ 3,3 ms (19/12 : venait de l'économie d'énergie du Wi-Fi ; coupée, max 136–366 µs et 0 pic > 1 ms, voir [[Pics de latence Victus]]) ;
   - environ 200 à 240 pics > 1 ms par passe de 5 min ;
   - hwlatdetect : 0 dépassement ;
   - **other = rt sous scx_rago**.
