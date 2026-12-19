@@ -14,7 +14,7 @@ maj: 2026-12-19
 - **Matériel** : seul [[M0 Noyau scx_rago]] a tourné sur une vraie machine (VictusHP, SSD externe).
   - Le noyau `6.18.13-rago` et scx_rago marchent.
   - Latence : moyenne ≈ 4,2 µs ; 99,98 % des réveils ≤ 25 µs ; pics de 2 à 3,3 ms qui viennent de la plateforme.
-- **Secure Boot** : **actif et validé sur la Victus le 19/12** (test de M0 = PASS). Le refus du 16/12 venait de notre clé MOK (EKU « modules seulement », refusée par shim), pas de HP. Correction sur la branche locale `claude/secureboot-mok-eku-19-12`, pas encore poussée. Voir [[Sécurité et boot]].
+- **Secure Boot** : **actif et validé sur la Victus le 19/12** (test de M0 = PASS). Le refus du 16/12 venait de notre clé MOK (EKU « modules seulement », refusée par shim), pas de HP. Correction fusionnée (PR #20) ; latence identique avec Secure Boot (0 pic > 1 ms). Voir [[Sécurité et boot]].
 - **Non commité** (sur la Victus seulement) : `kernel/patches/sources.lock` (6.18.13) et `kernel/patches/local/0001-x86-boot-compressed-disable-jump-tables.patch`.
 
 ## Quoi lire en premier

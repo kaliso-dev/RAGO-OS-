@@ -118,7 +118,7 @@ Pour repartir vite : [[Reprendre le projet]]. Voir aussi [[Prochaines étapes]],
 - Sofiene coupe sshd et change le mot de passe de `rago`.
 
 ## Ce qui attend Sofiene
-1. **Secure Boot : validé le 19/12** ([[Sécurité et boot]]) : Secure Boot actif sur la Victus, test de M0 = PASS. La branche locale `claude/secureboot-mok-eku-19-12` (correction de la clé MOK) attend la demande de push de Rago.
+1. **Secure Boot : validé le 19/12** ([[Sécurité et boot]]) : Secure Boot actif sur la Victus, test de M0 = PASS. Correction de la clé MOK fusionnée (PR #20), latence avec Secure Boot identique (0 pic > 1 ms).
 2. Relire la PR #9 ([[M7 Bibliothèque partagée]]) et dire si les choix techniques de M7 conviennent ([[Décisions]], « Choix techniques de Claude (M7) ») ; puis « fusionne », et lancer [[M6 Fast OS Switch]] avec Claude (module dur). La branche de la PR #9 a été remise à jour sur `main` le 18/12, après la fusion de la PR #12.
 3. Accord pour la PR des correctifs de scripts et de `sources.lock` (section « À committer »).
 

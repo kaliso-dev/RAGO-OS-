@@ -8,10 +8,7 @@ maj: 2026-12-19
 Retour à [[Projet]]. Voir [[État actuel]] et [[Reprendre le projet]].
 
 ## Dans l'ordre (18/12/2026)
-1. **Secure Boot : fait le 19/12** ([[Sécurité et boot]]). Secure Boot actif sur la Victus, test de M0 = PASS. Restent :
-   - relancer la mesure fiable de latence avec Secure Boot actif (le test du 19/12 a sauté cyclictest) ;
-   - pousser la branche locale `claude/secureboot-mok-eku-19-12` et ouvrir sa PR, quand Rago le demande ;
-   - mettre à jour le dépôt de la Victus (`~/RAGO-OS-`, encore sur `77cdb7b`) une fois la PR fusionnée : les commandes du 19/12 ont tourné depuis `/tmp/rago-mok`.
+1. **Secure Boot : fait le 19/12** ([[Sécurité et boot]]). Secure Boot actif sur la Victus, test de M0 = PASS, latence identique (0 pic > 1 ms), PR #20 fusionnée, Victus à jour sur `main`.
 2. **Mesurer Arch sans scx_rago**, avec le même protocole et le même état thermique que les mesures du 16/12 (entrée systemd-boot d'Arch, noyau 7.3.8).
    - `runner.sh` s'arrête si scx_rago n'est pas actif : il faut une variante.
    - À décider : mesurer aussi le noyau Rago avec scx_rago arrêté ([[Questions ouvertes]]).
