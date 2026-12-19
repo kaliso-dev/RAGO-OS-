@@ -9,12 +9,7 @@ Retour à [[Projet]]. Voir [[État actuel]] et [[Reprendre le projet]].
 
 ## Dans l'ordre (18/12/2026)
 0. ~~**Rendre permanent le correctif USB du SSD**~~ **Fait le 18/12 à 23:51** (à vérifier au prochain redémarrage : `cat /proc/cmdline`). (`usb-storage.quirks=0bda:9210:u` dans `RAGO_CMDLINE_EXTRA` de `/etc/rago/kernel.conf`, puis régénérer l'entrée de démarrage) : avec l'accord de Sofiene. Sans lui, le SSD décroche ~5 min après chaque démarrage ([[État actuel]], « Problèmes connus »).
-1. **Secure Boot, option A, puis relancer M0** ([[Sécurité et boot]], [[Décisions]]).
-   - **Étape B (diagnostic, rien d'installé)** :
-     - `makepkg` du shim plus récent d'AUR `shim-signed-bin`, sans l'installer ;
-     - trouver l'autorité Microsoft qui l'a signé (UEFI CA 2011 ou 2023) ;
-     - lire la db du firmware HP en lecture seule, et comparer.
-   - **Ensuite, avec l'accord de Sofiene** : installer le shim, réactiver Secure Boot dans le BIOS (F10), vérifier le démarrage « Rago OS » (Boot0005), puis relancer `kernel/tests/m0_hardware_test.sh` et la mesure fiable.
+1. **Secure Boot : fait le 19/12** ([[Sécurité et boot]]). Secure Boot actif sur la Victus, test de M0 = PASS, latence identique (0 pic > 1 ms), PR #20 fusionnée, Victus à jour sur `main`.
 2. **Mesurer Arch sans scx_rago**, avec le même protocole et le même état thermique que les mesures du 16/12 (entrée systemd-boot d'Arch, noyau 7.3.8).
    - `runner.sh` s'arrête si scx_rago n'est pas actif : il faut une variante.
    - À décider : mesurer aussi le noyau Rago avec scx_rago arrêté ([[Questions ouvertes]]).
@@ -39,8 +34,8 @@ Retour à [[Projet]]. Voir [[État actuel]] et [[Reprendre le projet]].
 - [[M6 Fast OS Switch]] · [[M8 Optimisation switch]] · [[M9 GPU]] · [[M10 Télémétrie]] · [[M11 Rago UI]] · [[M12 Installateur]] · [[M13 Build ISO]].
 
 ## Déjà fait
-- **Dans `main`, testés sans matériel** (conteneur, VM, chroot) : [[M1 Tuning hôte]], [[M14 Profils par jeu]], [[M2 Couche Proton]], [[M3 Chiffrement LUKS]], [[M4 Updates A-B]], [[M5 Micro-Windows]], [[M7 Bibliothèque partagée]]. Aucun n'est encore testé sur matériel.
-- **[[M0 Noyau scx_rago]]** : dans `main` et testé sur matériel (VictusHP), sauf Secure Boot.
+- **Dans `main`, testés sans matériel** (conteneur, VM, chroot) : [[M1 Tuning hôte]], [[M14 Profils par jeu]], [[M2 Couche Proton]], [[M3 Chiffrement LUKS]], [[M4 Updates A-B]], [[M5 Micro-Windows]]. Aucun n'est encore testé sur matériel.
+- **[[M0 Noyau scx_rago]]** : dans `main` et testé sur matériel (VictusHP), Secure Boot compris depuis le 19/12.
 - [[M7 Bibliothèque partagée]] : codé (14/11) ; côté Linux testé (conteneur, VM qemu avec vrai ntfs3) ; agent Windows jamais exécuté ; PR #9 fusionnée le 18/12.
 
 ## Le nettoyage reste à faire à la fin des tests

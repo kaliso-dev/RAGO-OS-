@@ -45,7 +45,7 @@ Chaque décision de Sofiene, datée. Retour à [[Projet]]. La plus récente prim
     - `bootloader` et l'entrée Boot0005 « Rago OS » à 20:42.
   - `shimx64.efi` (Fedora 16.1-7) porte deux signatures, Microsoft Corporation UEFI CA 2011 et Microsoft UEFI CA 2023. Les deux autorités sont dans la db du firmware (`mokutil --db`, 12/12).
   - « Rago OS par défaut » est vérifié le 18/12 : Boot0005 est en tête de l'ordre et `BootCurrent` vaut 0005.
-  - Le 16/12, avec Secure Boot actif, le firmware HP refuse pourtant ce shim (« authentication failed »). La suite reste dans l'option A, d'après le résumé du chef du 18/12 :
+  - Le 16/12, avec Secure Boot actif, le firmware HP refuse pourtant ce shim (« authentication failed »). Cause trouvée le 19/12 : ce n'était pas le firmware, mais shim qui refusait systemd-boot (clé MOK « modules seulement », voir le 19/12 plus bas). La suite reste dans l'option A, d'après le résumé du chef du 18/12 :
     - l'étape B, un diagnostic sans rien installer (`makepkg`, quelle autorité Microsoft, comparaison avec la db HP) ;
     - puis un shim plus récent du même paquet.
   - Voir [[Sécurité et boot]].
@@ -55,6 +55,8 @@ Chaque décision de Sofiene, datée. Retour à [[Projet]]. La plus récente prim
 - **18/12 — Remettre le vault à jour pour reprendre le projet sur Claude Desktop.** Mots de Sofiene : « analyse exactement ce qui est fait ou pas mets à jours le vault correctement donc tout se qu'on a fait et ou on en est pour que je puisse reprendre le projet sur claude desktop ».
   - Interdits pour cette tâche : l'EFI / l'ESP, la MOK, le BIOS, `nvme0n1`, toute installation, tout fichier hors de `docs/vault/` ; ne pas fusionner la PR.
   - Voir [[Reprendre le projet]].
+
+- **19/12 — Secure Boot : la clé MOK est remplacée, sans changer de shim.** Rago, après le diagnostic : « non tu peux tout faire direct si tu est sur de toi ». Appliqué : EKU `codeSigning` seul pour toute clé MOK (`mok-gen`), nouvelle clé sur la Victus (`mok-rotate`), ancienne retirée (`mok-delete-old`). Le shim Fedora 16.1-7 de l'option A reste. Pas de push sans sa demande. Voir [[Sécurité et boot]].
 
 - **18/12 — Le chef tranche les questions techniques.** Message du chef pour Sofiene : « Sofiene ne peut pas répondre aux questions techniques, je tranche. »
 

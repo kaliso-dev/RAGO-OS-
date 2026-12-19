@@ -215,3 +215,27 @@ rago_ab_mode() {
 rago_is_sdboot() {
 	[ -f "$1" ] && grep -qa 'systemd-boot' "$1"
 }
+
+# rago_mok_modsign_only <certificat PEM ou DER> : vrai (0) si le certificat porte
+# l'EKU 1.3.6.1.4.1.2312.16.1.2 (« signature de modules seulement »). shim refuse
+# une telle clé pour vérifier un chargeur ou un noyau (verify_eku) : avec elle,
+# systemd-boot signé MOK est rejeté (« Verification failed: (0x1A) Security
+# Violation ») dès que Secure Boot est actif. Code 2 si le certificat est illisible.
+rago_mok_modsign_only() {
+	local txt
+	txt=$(openssl x509 -in "$1" -noout -text 2>/dev/null ||
+		openssl x509 -inform der -in "$1" -noout -text 2>/dev/null) || return 2
+	printf '%s\n' "$txt" | grep -q '1\.3\.6\.1\.4\.1\.2312\.16\.1\.2'
+}
+
+# rago_mok_enrolled <certificat DER> : vrai (0) si la clé est dans la MokList.
+# La réponse est lue dans une variable, pas dans un tube : sous « set -o pipefail »,
+# le code retour de mokutil (non nul même quand la clé est inscrite, selon la
+# version) faisait échouer « mokutil | grep » (constaté sur la Victus le 19/12/2026).
+# « already in the built-in trusted keyring » : réponse possible quand le noyau a
+# chargé la clé dans son trousseau.
+rago_mok_enrolled() {
+	local out
+	out=$(mokutil --test-key "$1" 2>&1) || true
+	printf '%s\n' "$out" | grep -qE 'already enrolled|already in the built-in trusted keyring'
+}

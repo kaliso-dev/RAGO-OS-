@@ -1,12 +1,12 @@
 ---
 type: module
 tags: [module, phase-A]
-maj: 2026-12-18
-statut: EN COURS (testé sur matériel, sauf Secure Boot)
+maj: 2026-12-19
+statut: EN COURS (testé sur matériel, Secure Boot compris)
 ---
 # M0 Noyau scx_rago
 
-> Phase A. Statut : **EN COURS, testé sur matériel** (VictusHP, du 12 au 16/12/2026) : le noyau Rago et scx_rago tournent, et la latence est mesurée de façon fiable. **Secure Boot actif n'est pas encore validé**, parce que le firmware HP refuse le shim (voir plus bas et [[Sécurité et boot]]). Dans `main` (PR #1). Adapté le 13/11 par [[M4 Updates A-B]] (mode A/B : le noyau est embarqué dans l'UKI signée de chaque slot) : fusionné dans `main` (PR #7, 13/11). Retour à [[Projet]], carte [[Architecture]].
+> Phase A. Statut : **EN COURS, testé sur matériel** (VictusHP, du 12 au 16/12/2026) : le noyau Rago et scx_rago tournent, et la latence est mesurée de façon fiable. **Secure Boot actif validé le 19/12** : chaîne shim → systemd-boot → noyau acceptée, `m0_hardware_test.sh` = PASS (sans cyclictest). La cause du refus du 16/12 était l'EKU « modules seulement » de la clé MOK, corrigée ([[Sécurité et boot]]). Dans `main` (PR #1). Adapté le 13/11 par [[M4 Updates A-B]] (mode A/B : le noyau est embarqué dans l'UKI signée de chaque slot) : fusionné dans `main` (PR #7, 13/11). Retour à [[Projet]], carte [[Architecture]].
 
 **Objectif.** Le meilleur noyau possible pour le jeu, signé Secure Boot, avec un ordonnanceur informé par le launcher.
 
@@ -28,7 +28,7 @@ statut: EN COURS (testé sur matériel, sauf Secure Boot)
 ## Ce qu'il fait
 - **Noyau** : Linux 6.18 LTS + patchset CachyOS (base + BORE) + config CachyOS, puis `localmodconfig` (sauf `--no-localmodconfig` pour l'ISO) + fragments Rago. PREEMPT, 1000 Hz, MGLRU, Clang ThinLTO (`LLVM=1`), x86-64-v3 (v4 si le CPU l'a), ZRAM, amd-pstate actif + gouverneur performance, `SCHED_CLASS_EXT=y`, BTF, `IKCONFIG_PROC`, hibernation LZ4, lockdown non imposé.
 - **Reproductible** : sources vérifiées par sha256, `SOURCE_DATE_EPOCH` = date du commit Rago, utilisateur/hôte de build fixes, manifeste sha256 dans `kernel/out/manifest.txt`.
-- **Secure Boot** : clé MOK de la machine (`openssl`, dans `/etc/rago/secureboot/`), inscrite via `mokutil` + MokManager ; noyau et systemd-boot signés par `sbsign` ; chaîne shim → systemd-boot → noyau si `shim-signed` est installé ; modules DKMS signés MOK. systemd-boot signé est posé par une copie explicite puis vérifié (`sbverify`) : `bootctl update` ne remplace pas un systemd-boot de même version, même non signé (défaut trouvé par la VM de M4, corrigé le 13/11) ; `EFI/BOOT/BOOTX64.EFI` n'est remplacé que si c'est déjà systemd-boot.
+- **Secure Boot** : clé MOK de la machine (`openssl`, dans `/etc/rago/secureboot/`), inscrite via `mokutil` + MokManager ; noyau et systemd-boot signés par `sbsign` ; chaîne shim → systemd-boot → noyau si `shim-signed` est installé ; clé MOK avec l'EKU `codeSigning` seul (shim refuse une clé « modules seulement », corrigé le 19/12) ; `mok-rotate` et `mok-delete-old` pour changer de clé ; modules DKMS signés MOK. systemd-boot signé est posé par une copie explicite puis vérifié (`sbverify`) : `bootctl update` ne remplace pas un systemd-boot de même version, même non signé (défaut trouvé par la VM de M4, corrigé le 13/11) ; `EFI/BOOT/BOOTX64.EFI` n'est remplacé que si c'est déjà systemd-boot.
 - **mitigations=off** : option exposée, `RAGO_MITIGATIONS=off` dans `/etc/rago/kernel.conf` (défaut : `auto`).
 - **scx_rago** : le launcher tague l'arbre de processus du jeu **avant** l'exec via le socket `/run/rago/sched-hint.sock` (root:rago, 0660). En BPF : héritage du tag au fork, thread de rendu reconnu par son nom, boost de latence, routage (X3D : CCD à cache 3D + affinité dure ; Intel hybride : P-cores, fond vers E-cores), garde contre le vol des threads confinés. Détail : [[Noyau et ordonnanceur]].
 - **Filet** : si scx_rago s'arrête ou plante, retour automatique à EEVDF + BORE ; le jeu se lance quand même.
@@ -61,7 +61,9 @@ Actif quand `/etc/rago/update.conf` existe ([[M4 Updates A-B]], `rago-update set
   - `scx-install --user rago` : `rago-scx.service` actif ;
   - shim AUR `shim-signed-bin 16.1+fedora+7-1` ;
   - `bootloader` : `\EFI\rago\shimx64.efi` → `\EFI\rago\grubx64.efi` (= systemd-boot signé MOK) → `/vmlinuz-linux-rago`, entrée `rago.conf`, entrée UEFI Boot0005 « Rago OS » placée en premier.
-  - Clé « CN=Rago OS Secure Boot MOK (machine) » (SHA1 `18:35:1c:3f:…:f9:94`), dans `/etc/rago/secureboot/`. Elle est inscrite : vérifié par `mokutil --list-enrolled` le 16/12.
+  - Clé « CN=Rago OS Secure Boot MOK (machine) » (SHA1 `18:35:1c:3f:…:f9:94`), dans `/etc/rago/secureboot/`. Elle est inscrite : vérifié par `mokutil --list-enrolled` le 16/12. **Inutilisable par shim** (EKU « modules seulement ») : remplacée le 19/12 par une nouvelle clé (SHA1 `8b:56:cd:fe:…:ad:d9`), voir plus bas.
+- **Secure Boot, 19/12** : diagnostic en lecture seule, puis `mok-rotate`, `sign`, `bootloader` (depuis la branche locale `claude/secureboot-mok-eku-19-12`), inscription dans MokManager, Secure Boot activé dans le BIOS. Résultat : `SecureBoot enabled`, noyau `6.18.13-rago` démarré, lockdown `[none]`, **`m0_hardware_test.sh --skip-cyclictest` = PASS** (10 PASS, 0 FAIL ; `~/m0-secureboot-20261219.log`). Ancienne clé retirée de la MokList (`mok-delete-old`, vérifié à 18:50 : Secure Boot toujours actif, scx_rago actif). PR #20 fusionnée, dépôt de la Victus mis à jour sur `main` (`b25253c`).
+- **Mesure fiable avec Secure Boot actif, 19/12 (18:54–19:31)** : même protocole (3 paires rt / other sous charge, cyclictest 12 threads), économie d'énergie du Wi-Fi coupée. Moyenne 4,01–4,04 µs ; p99 4–5 µs ; p99.9 7–9 µs ; **0 réveil > 1 ms** ; max rt 175 / 177 / 182 µs, other 352 / 343 / 351 µs ; hwlatdetect 0 dépassement ; `m0_hardware_test.sh --skip-cyclictest` = PASS juste avant. Même résultat que sans Secure Boot. Dossier `~/sb-mesure-20261219-1854`. Détail dans [[Sécurité et boot]].
 - **Vérifié le 16/12** :
   - `uname -r` = `6.18.13-rago` ;
   - `CONFIG_SCHED_CLASS_EXT=y` et toutes les options de `rago-gaming.config` actives ;

@@ -13,7 +13,10 @@
 #     SSD SATA mq-deadline, HDD bfq) ;
 #   - un swap zram (zram-generator) et zswap coupé (pas de double compression) ;
 #   - threadirqs (ajouté à /etc/rago/kernel.conf du noyau Rago, M0) et
-#     irqbalance pour une répartition raisonnable des IRQ.
+#     irqbalance pour une répartition raisonnable des IRQ ;
+#   - l'économie d'énergie du Wi-Fi coupée (NetworkManager, et tout de suite
+#     par iw) : sur la Victus, elle bloquait un cœur toutes les 2 s (pics de
+#     latence de ≈ 3,3 ms).
 # PAS d'isolation stricte de cœurs : un jeu natif utilise tous les cœurs et
 # scx_rago (M0) route déjà le jeu.
 #
@@ -25,7 +28,7 @@
 #               bon, 1 = échec, 3 = seulement un redémarrage en attente)
 #   status      comme verify
 #   uninstall   retire tout et remet l'état d'avant l'installation ; root
-#   deps        installe tuned, irqbalance, zram-generator (pacman ou apt) ; root
+#   deps        installe tuned, irqbalance, zram-generator, iw (pacman ou apt) ; root
 #
 # Options (install ; mémorisées dans /etc/rago/host-tuning.conf) :
 #   --cstates deep|shallow|poll   C-states (défaut deep = aucune limite ;
@@ -38,6 +41,8 @@
 #                                 défaut none = toutes les IRQ réparties
 #   --keep-ppd                    ne pas arrêter power-profiles-daemon
 #                                 (il se battrait avec tuned pour le gouverneur)
+#   --wifi-powersave off|keep     économie d'énergie du Wi-Fi : off (défaut) =
+#                                 coupée ; keep = pas touchée (batterie)
 # Options générales :
 #   --root DIR      installe dans une racine de test (implique --no-apply)
 #   --no-apply      écrit les fichiers sans rien appliquer au système vivant
@@ -60,6 +65,7 @@ SRC_TUNED="$here/tuned/rago-gaming/tuned.conf"
 SRC_SYSCTL="$here/sysctl.d/99-rago.conf"
 SRC_UDEV="$here/udev/60-rago-iosched.rules"
 SRC_ZRAM="$here/zram/rago-zram.conf"
+SRC_NM_WIFI="$here/networkmanager/90-rago-wifi-powersave.conf"
 
 # Chemins sur la machine cible (sans la racine).
 P_CONF=/etc/rago/host-tuning.conf
@@ -70,6 +76,7 @@ P_UDEV=/etc/udev/rules.d/60-rago-iosched.rules
 P_ZRAM=/etc/systemd/zram-generator.conf.d/rago.conf
 P_TUNED_VARS=/etc/tuned/rago-gaming-variables.conf
 P_IRQ_DROPIN=/etc/systemd/system/irqbalance.service.d/rago.conf
+P_NM_WIFI=/etc/NetworkManager/conf.d/90-rago-wifi-powersave.conf
 
 SYS=${RAGO_SYSFS:-/sys}
 PROC=${RAGO_PROCFS:-/proc}
@@ -78,7 +85,7 @@ root=/
 apply=1
 dry_run=0
 cmd=""
-opt_cstates="" opt_nvme="" opt_zram="" opt_threadirqs="" opt_irq_ban="" opt_keep_ppd=""
+opt_cstates="" opt_nvme="" opt_zram="" opt_threadirqs="" opt_irq_ban="" opt_keep_ppd="" opt_wifi_ps=""
 
 log()  { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m!!\033[0m %s\n' "$*" >&2; }
@@ -95,6 +102,7 @@ while [ $# -gt 0 ]; do
 	--no-threadirqs) opt_threadirqs=0; shift ;;
 	--irq-ban) [ $# -ge 2 ] || die "--irq-ban attend une liste de CPU ou none"; opt_irq_ban=$2; shift 2 ;;
 	--keep-ppd) opt_keep_ppd=1; shift ;;
+	--wifi-powersave) [ $# -ge 2 ] || die "--wifi-powersave attend off ou keep"; opt_wifi_ps=$2; shift 2 ;;
 	--root) [ $# -ge 2 ] || die "--root attend un dossier"; root=$2; shift 2 ;;
 	--no-apply) apply=0; shift ;;
 	--dry-run) dry_run=1; shift ;;
@@ -208,14 +216,17 @@ load_settings() {
 	THREADIRQS=$(rago_conf_get "$c" RAGO_THREADIRQS 1)
 	IRQ_BAN=$(rago_conf_get "$c" RAGO_IRQ_BAN none)
 	KEEP_PPD=$(rago_conf_get "$c" RAGO_KEEP_PPD 0)
+	WIFI_PS=$(rago_conf_get "$c" RAGO_WIFI_PS off)
 	[ -n "$opt_cstates" ] && CSTATES=$opt_cstates
 	[ -n "$opt_nvme" ] && NVME_SCHED=$opt_nvme
 	[ -n "$opt_zram" ] && ZRAM=$opt_zram
 	[ -n "$opt_threadirqs" ] && THREADIRQS=$opt_threadirqs
 	[ -n "$opt_irq_ban" ] && IRQ_BAN=$opt_irq_ban
 	[ -n "$opt_keep_ppd" ] && KEEP_PPD=$opt_keep_ppd
+	[ -n "$opt_wifi_ps" ] && WIFI_PS=$opt_wifi_ps
 
 	FORCE_LATENCY=$(rago_cstates_latency "$CSTATES") || die "--cstates invalide : $CSTATES (deep|shallow|poll)"
+	rago_valid_wifi_ps "$WIFI_PS" || die "--wifi-powersave invalide : $WIFI_PS (off|keep)"
 	rago_valid_nvme_sched "$NVME_SCHED" || die "--nvme-scheduler invalide : $NVME_SCHED (none|mq-deadline)"
 	case "$ZRAM$THREADIRQS$KEEP_PPD" in *[!01]*) die "valeur invalide dans $P_CONF (RAGO_ZRAM / RAGO_THREADIRQS / RAGO_KEEP_PPD : 0 ou 1)" ;; esac
 	if [ "$IRQ_BAN" != none ]; then
@@ -227,8 +238,8 @@ load_settings() {
 save_settings() {
 	local c="$R$P_CONF"
 	if [ "$dry_run" = 1 ]; then
-		printf '[dry-run] écrire %s (RAGO_CSTATES=%s RAGO_NVME_SCHED=%s RAGO_ZRAM=%s RAGO_THREADIRQS=%s RAGO_IRQ_BAN=%s RAGO_KEEP_PPD=%s)\n' \
-			"$c" "$CSTATES" "$NVME_SCHED" "$ZRAM" "$THREADIRQS" "$IRQ_BAN" "$KEEP_PPD"
+		printf '[dry-run] écrire %s (RAGO_CSTATES=%s RAGO_NVME_SCHED=%s RAGO_ZRAM=%s RAGO_THREADIRQS=%s RAGO_IRQ_BAN=%s RAGO_KEEP_PPD=%s RAGO_WIFI_PS=%s)\n' \
+			"$c" "$CSTATES" "$NVME_SCHED" "$ZRAM" "$THREADIRQS" "$IRQ_BAN" "$KEEP_PPD" "$WIFI_PS"
 		return 0
 	fi
 	mkdir -p "$(dirname "$c")"
@@ -242,6 +253,7 @@ save_settings() {
 		#   RAGO_THREADIRQS  1 = threadirqs au démarrage, 0 = non
 		#   RAGO_IRQ_BAN     CPU évités par irqbalance (ex. 0-7) ou none
 		#   RAGO_KEEP_PPD    1 = laisser power-profiles-daemon actif
+		#   RAGO_WIFI_PS     off = économie d'énergie du Wi-Fi coupée, keep = pas touchée
 		EOF
 	fi
 	rago_conf_set "$c" RAGO_CSTATES "$CSTATES"
@@ -250,6 +262,8 @@ save_settings() {
 	rago_conf_set "$c" RAGO_THREADIRQS "$THREADIRQS"
 	rago_conf_set "$c" RAGO_IRQ_BAN "$IRQ_BAN"
 	rago_conf_set "$c" RAGO_KEEP_PPD "$KEEP_PPD"
+	# Ajouté au fichier d'une installation plus ancienne (sans commentaire).
+	rago_conf_set "$c" RAGO_WIFI_PS "$WIFI_PS"
 }
 
 # Jetons de ligne de commande voulus par M1.
@@ -281,11 +295,11 @@ step_deps() {
 	need_root deps
 	[ -z "$R" ] || die "deps ne marche pas avec --root"
 	if have pacman; then
-		run pacman -S --needed --noconfirm tuned irqbalance zram-generator
+		run pacman -S --needed --noconfirm tuned irqbalance zram-generator iw
 	elif have apt-get; then
-		run apt-get install -y tuned irqbalance systemd-zram-generator
+		run apt-get install -y tuned irqbalance systemd-zram-generator iw
 	else
-		die "ni pacman ni apt-get : installe tuned, irqbalance et zram-generator à la main"
+		die "ni pacman ni apt-get : installe tuned, irqbalance, zram-generator et iw à la main"
 	fi
 }
 
@@ -337,6 +351,13 @@ install_files() {
 		remove_file "$P_ZRAM"
 	fi
 
+	if [ "$WIFI_PS" = off ]; then
+		log "Wi-Fi : $P_NM_WIFI (économie d'énergie coupée)"
+		put_file "$P_NM_WIFI" 0644 < "$SRC_NM_WIFI"
+	elif [ -e "$R$P_NM_WIFI" ]; then
+		remove_file "$P_NM_WIFI"
+	fi
+
 	if [ "$IRQ_BAN" != none ]; then
 		log "irqbalance : CPU évités $IRQ_BAN"
 		{
@@ -352,7 +373,7 @@ install_files() {
 
 # Ligne de commande du noyau Rago (M0) : /etc/rago/kernel.conf, RAGO_CMDLINE_EXTRA.
 update_kernel_cmdline() {
-	local kc="$R$P_KCONF" want extra new added_file added="" t prev_added
+	local kc="$R$P_KCONF" want extra base new added_file added="" t prev_added
 	want=$(wanted_tokens)
 	added_file=$(state cmdline-tokens)
 	prev_added=$(cat "$added_file" 2>/dev/null || true)
@@ -363,12 +384,18 @@ update_kernel_cmdline() {
 		return 0
 	fi
 	extra=$(rago_conf_get "$kc" RAGO_CMDLINE_EXTRA "")
+	base=$(rago_conf_get "$kc" RAGO_CMDLINE "")
 	new=$extra
-	# Retire ce que M1 avait ajouté et qui n'est plus voulu.
+	# Retire ce que M1 avait ajouté et qui n'est plus voulu, ou qui est déjà
+	# dans la base RAGO_CMDLINE (sinon le jeton apparaît deux fois au démarrage).
 	for t in $prev_added; do
-		rago_cmdline_has "$want" "$t" || new=$(rago_cmdline_remove "$new" "$t")
+		if ! rago_cmdline_has "$want" "$t" || rago_cmdline_has "$base" "$t"; then
+			new=$(rago_cmdline_remove "$new" "$t")
+		fi
 	done
 	for t in $want; do
+		# Déjà dans la base : rien à ajouter (ni à retirer plus tard).
+		rago_cmdline_has "$base" "$t" && continue
 		if ! rago_cmdline_has "$new" "$t"; then
 			new=$(rago_cmdline_add "$new" "$t")
 			added="$added $t"
@@ -506,6 +533,59 @@ apply_irqbalance() {
 	run systemctl restart irqbalance.service || warn "irqbalance n'a pas démarré : journalctl -u irqbalance"
 }
 
+# --- Wi-Fi ---------------------------------------------------------------------------------
+nm_reload() {
+	if have nmcli && systemctl is-active -q NetworkManager 2>/dev/null; then
+		run nmcli general reload conf || warn "nmcli general reload conf a échoué"
+	fi
+}
+
+# État d'économie d'énergie d'une interface (on | off), ou rien si illisible.
+iw_ps_get() { rago_iw_powersave_state "$(iw dev "$1" get power_save 2>/dev/null)" || true; }
+
+apply_wifi() {
+	local ifs i cur before
+	ifs=$(rago_wifi_ifaces "$SYS")
+	before=$(state wifi-ps-before)
+	if [ "$WIFI_PS" = keep ]; then
+		nm_reload
+		restore_wifi
+		return 0
+	fi
+	if ! systemctl is-active -q NetworkManager 2>/dev/null; then
+		[ -z "$ifs" ] || warn "NetworkManager inactif : $P_NM_WIFI ne sert pas ; l'économie d'énergie du Wi-Fi reviendra au prochain démarrage"
+	fi
+	nm_reload
+	[ -n "$ifs" ] || return 0
+	if ! have iw; then
+		warn "iw absent : l'économie d'énergie du Wi-Fi sera coupée à la prochaine connexion (sudo $0 deps installe iw)"
+		return 0
+	fi
+	for i in $ifs; do
+		cur=$(iw_ps_get "$i")
+		[ "$cur" = on ] || continue
+		# État d'avant, une seule fois par interface (remis à la désinstallation).
+		if [ "$dry_run" = 0 ] && ! grep -qs "^$i " "$before"; then echo "$i on" >> "$before"; fi
+		log "Wi-Fi $i : économie d'énergie coupée"
+		run iw dev "$i" set power_save off || warn "iw dev $i set power_save off a échoué"
+	done
+}
+
+# Remet l'économie d'énergie sur les interfaces où elle était active avant Rago.
+restore_wifi() {
+	local before i v
+	before=$(state wifi-ps-before)
+	[ -e "$before" ] || return 0
+	if have iw; then
+		while read -r i v; do
+			[ "$v" = on ] && [ -e "$SYS/class/net/$i" ] || continue
+			log "Wi-Fi $i : économie d'énergie remise"
+			run iw dev "$i" set power_save on || warn "iw dev $i set power_save on a échoué"
+		done < "$before"
+	fi
+	[ "$dry_run" = 1 ] || rm -f "$before"
+}
+
 apply_tuned() {
 	if [ ! -e "$(state tuned-was-enabled)" ] && [ "$dry_run" = 0 ]; then
 		if systemctl is-enabled -q tuned.service 2>/dev/null; then echo 1; else echo 0; fi > "$(state tuned-was-enabled)"
@@ -550,6 +630,7 @@ step_install() {
 	apply_udev
 	apply_zram
 	apply_irqbalance
+	apply_wifi
 	apply_tuned
 
 	if [ "$NEED_BOOTLOADER" = 1 ]; then
@@ -627,7 +708,7 @@ step_uninstall() {
 	# Fichiers : tout le manifeste, plus les chemins connus (installation partielle).
 	{
 		cat "$(state manifest)" 2>/dev/null || true
-		printf '%s\n' "$TUNED_DIR/tuned.conf" "$P_TUNED_VARS" "$P_SYSCTL" "$P_UDEV" "$P_ZRAM" "$P_IRQ_DROPIN"
+		printf '%s\n' "$TUNED_DIR/tuned.conf" "$P_TUNED_VARS" "$P_SYSCTL" "$P_UDEV" "$P_ZRAM" "$P_IRQ_DROPIN" "$P_NM_WIFI"
 	} | sort -u | while read -r p; do
 		[ -n "$p" ] || continue
 		if [ -e "$R$p" ] || [ -e "$(backup_path "$p")" ]; then remove_file "$p"; fi
@@ -667,6 +748,8 @@ step_uninstall() {
 				run systemctl restart irqbalance.service || true
 			fi
 		fi
+		nm_reload
+		restore_wifi
 		if [ -e "$(state ppd-disabled)" ]; then
 			log "power-profiles-daemon remis en marche"
 			run systemctl enable --now power-profiles-daemon || warn "power-profiles-daemon ne redémarre pas"
@@ -697,6 +780,9 @@ verify_files() {
 	done
 	if [ "$ZRAM" = 1 ]; then
 		if is_ours "$R$P_ZRAM"; then ok "fichier $P_ZRAM"; else ko "fichier $P_ZRAM absent (zram-generator installé ?)"; fi
+	fi
+	if [ "$WIFI_PS" = off ]; then
+		if is_ours "$R$P_NM_WIFI"; then ok "fichier $P_NM_WIFI"; else ko "fichier $P_NM_WIFI absent (relancer install)"; fi
 	fi
 	if grep -qs "^rago_force_latency=$FORCE_LATENCY\$" "$R$P_TUNED_VARS"; then
 		ok "C-states demandés : $CSTATES"
@@ -787,12 +873,14 @@ verify_sysctl() {
 }
 
 verify_iosched() {
-	local d name rot list cur want n=0
+	local d name rot bus list cur want n=0
 	for d in "$SYS"/block/*; do
 		[ -r "$d/queue/scheduler" ] || continue
 		name=${d##*/}
 		rot=$(cat "$d/queue/rotational" 2>/dev/null || echo "?")
-		want=$(rago_expected_sched "$name" "$rot" "$NVME_SCHED") || continue
+		bus=""
+		rago_block_is_usb "$d" && bus=usb
+		want=$(rago_expected_sched "$name" "$rot" "$NVME_SCHED" "$bus") || continue
 		n=$((n + 1))
 		list=$(cat "$d/queue/scheduler")
 		cur=$(rago_sched_current "$list" || echo "?")
@@ -828,7 +916,7 @@ verify_irq() {
 	for t in $(wanted_tokens); do
 		if rago_cmdline_has "$cl" "$t"; then
 			ok "démarrage : $t"
-		elif [ -f "$kc" ] && rago_cmdline_has "$(rago_conf_get "$kc" RAGO_CMDLINE_EXTRA "")" "$t"; then
+		elif [ -f "$kc" ] && rago_cmdline_has "$(rago_conf_get "$kc" RAGO_CMDLINE "") $(rago_conf_get "$kc" RAGO_CMDLINE_EXTRA "")" "$t"; then
 			boot "démarrage : $t est dans $P_KCONF, pas encore actif (build_rago_kernel.sh bootloader + redémarrer)"
 		elif [ "$t" = zswap.enabled=0 ] && [ ! -r "$SYS/module/zswap/parameters/enabled" ]; then
 			skip "démarrage : zswap absent du noyau, $t inutile"
@@ -852,6 +940,28 @@ verify_irq() {
 	fi
 }
 
+verify_wifi() {
+	local ifs i st
+	[ "$WIFI_PS" = off ] || { skip "Wi-Fi : économie d'énergie pas touchée (RAGO_WIFI_PS=keep)"; return; }
+	ifs=$(rago_wifi_ifaces "$SYS")
+	[ -n "$ifs" ] || { skip "Wi-Fi : aucune interface"; return; }
+	if ! systemctl is-active -q NetworkManager 2>/dev/null; then
+		att "Wi-Fi : NetworkManager inactif, le réglage ne tient pas après un redémarrage"
+	fi
+	if ! have iw; then
+		att "Wi-Fi : iw absent, état réel illisible (sudo $0 deps)"
+		return
+	fi
+	for i in $ifs; do
+		st=$(iw_ps_get "$i")
+		case "$st" in
+		off) ok "Wi-Fi $i : économie d'énergie coupée" ;;
+		on) ko "Wi-Fi $i : économie d'énergie active (pics de latence ; une connexion réglée sur powersave=3 ? sinon relancer install)" ;;
+		*) skip "Wi-Fi $i : état illisible (interface éteinte ?)" ;;
+		esac
+	done
+}
+
 step_verify() {
 	load_settings
 	n_ok=0 n_fail=0 n_warn=0 n_boot=0 n_skip=0
@@ -867,6 +977,7 @@ step_verify() {
 		verify_iosched
 		verify_zram
 		verify_irq
+		verify_wifi
 	fi
 	printf 'Bilan : %d OK, %d échec(s), %d attention, %d redémarrage(s) en attente, %d ignoré(s)\n' \
 		"$n_ok" "$n_fail" "$n_warn" "$n_boot" "$n_skip"

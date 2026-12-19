@@ -185,5 +185,36 @@ check_rc "systemd-boot reconnu" 0 rago_is_sdboot "$tmp/sdboot.efi"
 check_rc "autre chargeur laissé" 1 rago_is_sdboot "$tmp/bootmgfw.efi"
 check_rc "chargeur absent" 1 rago_is_sdboot "$tmp/absent.efi"
 
+# --- clé MOK : EKU « modules seulement » refusée par shim ---------------------------------
+if command -v openssl >/dev/null; then
+	mkcert() { # mkcert <fichier> <eku>
+		openssl req -new -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=test MOK/" \
+			-addext "basicConstraints=critical,CA:FALSE" -addext "keyUsage=digitalSignature" \
+			-addext "extendedKeyUsage=$2" -keyout "$1.key" -out "$1" >/dev/null 2>&1
+	}
+	mkcert "$tmp/mok-bon.crt" "codeSigning"
+	mkcert "$tmp/mok-modsign.crt" "codeSigning,1.3.6.1.4.1.2312.16.1.2"
+	openssl x509 -in "$tmp/mok-modsign.crt" -outform DER -out "$tmp/mok-modsign.cer"
+	check_rc "MOK codeSigning seul : accepté" 1 rago_mok_modsign_only "$tmp/mok-bon.crt"
+	check_rc "MOK avec EKU modules : signalé (PEM)" 0 rago_mok_modsign_only "$tmp/mok-modsign.crt"
+	check_rc "MOK avec EKU modules : signalé (DER)" 0 rago_mok_modsign_only "$tmp/mok-modsign.cer"
+	check_rc "MOK illisible" 2 rago_mok_modsign_only "$tmp/absent.crt"
+else
+	echo "openssl absent : tests de la clé MOK sautés"
+fi
+
+# --- clé MOK inscrite : les deux réponses de mokutil --test-key --------------------------
+mkdir -p "$tmp/bin"
+# Le faux mokutil sort en code 1 même quand la clé est inscrite (comme celui de la Victus),
+# et les tests tournent sous pipefail, comme build_rago_kernel.sh et m0_hardware_test.sh.
+fake_mokutil() { printf '#!/bin/sh\necho "$1 %s" >&2\nexit 1\n' "$1" > "$tmp/bin/mokutil"; chmod +x "$tmp/bin/mokutil"; }
+set -o pipefail
+fake_mokutil "is already enrolled"
+PATH="$tmp/bin:$PATH" check_rc "MOK inscrite (Secure Boot inactif)" 0 rago_mok_enrolled "$tmp/x.cer"
+fake_mokutil "is already in the built-in trusted keyring"
+PATH="$tmp/bin:$PATH" check_rc "MOK inscrite (Secure Boot actif, trousseau du noyau)" 0 rago_mok_enrolled "$tmp/x.cer"
+fake_mokutil "is not enrolled"
+PATH="$tmp/bin:$PATH" check_rc "MOK pas inscrite" 1 rago_mok_enrolled "$tmp/x.cer"
+
 echo "test_kernel_lib : $pass réussis, $fail échoués"
 [ "$fail" -eq 0 ]

@@ -110,6 +110,9 @@ check "nvme -> mq-deadline" mq-deadline "$(rago_expected_sched nvme1n2 0 mq-dead
 check_rc "partition nvme ignorée" 1 rago_expected_sched nvme0n1p2 0 none
 check "ssd sata" mq-deadline "$(rago_expected_sched sda 0 none)"
 check "hdd" bfq "$(rago_expected_sched sdb 1 none)"
+check "disque usb rotatif -> mq-deadline" mq-deadline "$(rago_expected_sched sdc 1 none usb)"
+check "disque usb ssd -> mq-deadline" mq-deadline "$(rago_expected_sched sdc 0 none usb)"
+check_rc "partition usb ignorée" 1 rago_expected_sched sdc1 1 none usb
 check "emmc" mq-deadline "$(rago_expected_sched mmcblk0 0 none)"
 check "virtio ssd" mq-deadline "$(rago_expected_sched vda 0 none)"
 check_rc "virtio rotatif ignoré" 1 rago_expected_sched vda 1 none
@@ -184,6 +187,19 @@ check_rc "comparaison : régression" 1 "$cmp_tool" "$tmp/apres.csv" "$tmp/avant.
 check_rc "comparaison : régression tolérée à 30 %" 0 "$cmp_tool" --tolerance 30 "$tmp/apres.csv" "$tmp/avant.csv"
 check_rc "comparaison : journal illisible" 2 "$cmp_tool" "$tmp/avant.csv" "$tmp/sans.csv"
 check "comparaison : 1 % low affiché" "1 % low            40.0       55.6     +39.0%" "$("$cmp_tool" "$tmp/avant.csv" "$tmp/apres.csv" | grep '^1 % low')"
+
+# --- Wi-Fi ----------------------------------------------------------------------------
+check_rc "wifi-powersave off" 0 rago_valid_wifi_ps off
+check_rc "wifi-powersave keep" 0 rago_valid_wifi_ps keep
+check_rc "wifi-powersave inconnu" 1 rago_valid_wifi_ps on
+check "iw : on" on "$(rago_iw_powersave_state "Power save: on")"
+check "iw : off (espaces, tabulation)" off "$(rago_iw_powersave_state "$(printf '\tPower save:   off')")"
+check_rc "iw : sortie illisible" 1 rago_iw_powersave_state "command failed: No such device (-19)"
+check_rc "iw : vide" 1 rago_iw_powersave_state ""
+mkdir -p "$tmp/sys/class/net/wlo1/wireless" "$tmp/sys/class/net/enp3s0" "$tmp/sys/class/net/lo" "$tmp/sys/class/net/wlan1"
+touch "$tmp/sys/class/net/wlan1/phy80211"
+check "interfaces Wi-Fi" "wlan1 wlo1" "$(rago_wifi_ifaces "$tmp/sys" | tr '\n' ' ' | sed 's/ $//')"
+check "aucune interface Wi-Fi" "" "$(rago_wifi_ifaces "$tmp/vide")"
 
 printf '%d tests OK, %d échec(s)\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

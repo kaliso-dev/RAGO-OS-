@@ -153,6 +153,13 @@ rago_cmdline_isolation() {
 	echo "${out# }"
 }
 
+# Disque derrière un pont USB ? (chemin réel de /sys/block/<disque> sous …/usbN/…)
+#   rago_block_is_usb <dossier /sys/block/xxx>
+rago_block_is_usb() {
+	case "$(readlink -f "$1" 2>/dev/null)" in */usb[0-9]*/*) return 0 ;; esac
+	return 1
+}
+
 # --- ordonnanceur d'E/S ---------------------------------------------------------------
 # « none [mq-deadline] kyber bfq » -> mq-deadline
 rago_sched_current() {
@@ -175,10 +182,11 @@ rago_sched_available() {
 }
 
 # Ordonnanceur attendu par 60-rago-iosched.rules pour un disque entier.
-#   rago_expected_sched <nom noyau> <rotational 0|1> <choix NVMe>
+#   rago_expected_sched <nom noyau> <rotational 0|1> <choix NVMe> [usb]
+# 4e argument « usb » : disque derrière un pont USB (mq-deadline, rotatif ou non).
 # Vide (code 1) si le disque n'est pas géré (zram, loop, dm, md...).
 rago_expected_sched() {
-	local name=$1 rot=$2 nvme=$3
+	local name=$1 rot=$2 nvme=$3 bus=${4:-}
 	case "$name" in
 	nvme[0-9]*n[0-9]*)
 		case "$name" in *p[0-9]*) return 1 ;; esac
@@ -187,6 +195,9 @@ rago_expected_sched() {
 		case "$name" in
 		sd*[0-9] | vd*[0-9] | mmcblk*p[0-9]* | mmcblk*boot* | mmcblk*rpmb) return 1 ;;
 		esac
+		if [ "$bus" = usb ]; then
+			case "$name" in sd*) echo mq-deadline; return 0 ;; esac
+		fi
 		if [ "$rot" = 0 ]; then
 			echo mq-deadline
 		elif [ "$rot" = 1 ]; then
@@ -250,6 +261,30 @@ rago_sysctl_path() {
 rago_norm_ws() {
 	# shellcheck disable=SC2086  # découpage voulu
 	echo $1
+}
+
+# --- Wi-Fi ---------------------------------------------------------------------------
+# Mode d'économie d'énergie du Wi-Fi voulu : off (coupée, défaut) | keep (pas touchée).
+rago_valid_wifi_ps() {
+	case "$1" in off | keep) return 0 ;; *) return 1 ;; esac
+}
+
+# État lu dans la sortie de « iw dev <if> get power_save » (« Power save: on »)
+# -> on | off ; code 1 si la sortie est illisible.
+rago_iw_powersave_state() {
+	local v
+	v=$(printf '%s\n' "$1" | sed -n 's/^[[:space:]]*Power save:[[:space:]]*\([a-z]*\).*/\1/p' | head -1)
+	case "$v" in on | off) echo "$v" ;; *) return 1 ;; esac
+}
+
+# Interfaces Wi-Fi d'un /sys : celles qui ont un dossier « wireless » ou « phy80211 ».
+#   rago_wifi_ifaces <sysfs>  ->  une interface par ligne, triées
+rago_wifi_ifaces() {
+	local d
+	for d in "$1"/class/net/*; do
+		[ -d "$d/wireless" ] || [ -e "$d/phy80211" ] || continue
+		echo "${d##*/}"
+	done | sort
 }
 
 # --- temps de trame (MangoHud) ----------------------------------------------
