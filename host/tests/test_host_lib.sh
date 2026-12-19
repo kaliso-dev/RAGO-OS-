@@ -110,6 +110,9 @@ check "nvme -> mq-deadline" mq-deadline "$(rago_expected_sched nvme1n2 0 mq-dead
 check_rc "partition nvme ignorée" 1 rago_expected_sched nvme0n1p2 0 none
 check "ssd sata" mq-deadline "$(rago_expected_sched sda 0 none)"
 check "hdd" bfq "$(rago_expected_sched sdb 1 none)"
+check "disque usb rotatif -> mq-deadline" mq-deadline "$(rago_expected_sched sdc 1 none usb)"
+check "disque usb ssd -> mq-deadline" mq-deadline "$(rago_expected_sched sdc 0 none usb)"
+check_rc "partition usb ignorée" 1 rago_expected_sched sdc1 1 none usb
 check "emmc" mq-deadline "$(rago_expected_sched mmcblk0 0 none)"
 check "virtio ssd" mq-deadline "$(rago_expected_sched vda 0 none)"
 check_rc "virtio rotatif ignoré" 1 rago_expected_sched vda 1 none
