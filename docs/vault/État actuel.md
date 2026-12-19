@@ -1,14 +1,14 @@
 ---
 type: pilotage
 tags: [état, pilotage]
-maj: 2026-12-18
+maj: 2026-12-19
 ---
 # État actuel (18/12/2026)
 
 Pour repartir vite : [[Reprendre le projet]]. Voir aussi [[Prochaines étapes]], [[Questions ouvertes]], [[Journal]]. Retour à [[Projet]].
 
 ## En une phrase
-`main` = M0 + M1 + M14 + M2 + M3 + M4 + M5 (+ le hook Rago Hub de la PR #10 et le vault du 18/12 des PR #11 et #12). [[M7 Bibliothèque partagée]] est codé, mais sa PR #9 est encore ouverte et attend « fusionne ». **Seul [[M0 Noyau scx_rago]] a été testé sur vrai matériel** (VictusHP, du 12 au 16/12) : le noyau Rago 6.18.13 et scx_rago tournent, et la latence a été mesurée de façon fiable. **Secure Boot ne marche pas encore** : le firmware HP refuse le shim Fedora 16.1, donc Secure Boot est désactivé ([[Sécurité et boot]]). Tous les autres modules n'ont **jamais été testés sur matériel**.
+`main` = M0 + M1 + M14 + M2 + M3 + M4 + M5 (+ le hook Rago Hub de la PR #10 et le vault du 18/12 des PR #11 et #12). [[M7 Bibliothèque partagée]] est codé, mais sa PR #9 est encore ouverte et attend « fusionne ». **Seul [[M0 Noyau scx_rago]] a été testé sur vrai matériel** (VictusHP, du 12 au 16/12) : le noyau Rago 6.18.13 et scx_rago tournent, et la latence a été mesurée de façon fiable. **Secure Boot est validé depuis le 19/12** : actif sur la Victus, test de M0 = PASS ; le refus du 16/12 venait de l'EKU « modules seulement » de la clé MOK ([[Sécurité et boot]]). Tous les autres modules n'ont **jamais été testés sur matériel**.
 
 ## PR (vérifié sur GitHub le 18/12)
 | PR | Contenu | État |
@@ -30,7 +30,7 @@ Pour repartir vite : [[Reprendre le projet]]. Voir aussi [[Prochaines étapes]],
 |---|---|---|
 | Architecture | 2 couches (Proton natif + Fast OS Switch), VM abandonnée | DÉCIDÉ |
 | Plan technique | bible v7 + 4 études dans `docs/plan/` | CONFIRMÉ |
-| [[M0 Noyau scx_rago]] | dans `main` (PR #1). **Testé sur matériel (VictusHP, 12–16/12)** : noyau `6.18.13-rago` (CachyOS + BORE, Clang, x86-64-v3) construit, empaqueté, installé et signé MOK ; scx_rago chargé ; clé MOK inscrite ; chaîne shim → systemd-boot → noyau en place. Latence fiable : moyenne ≈ 4,2 µs, 99,98 % des réveils ≤ 25 µs, pics de 2 à 3,3 ms qui viennent de la plateforme. **Pas encore validé : Secure Boot actif** (le firmware HP refuse le shim). Restent aussi : la comparaison avec Arch sans scx_rago, les défauts du script de build et 2 fichiers à committer | EN COURS (testé sur matériel, partiel) |
+| [[M0 Noyau scx_rago]] | dans `main` (PR #1). **Testé sur matériel (VictusHP, 12–16/12)** : noyau `6.18.13-rago` (CachyOS + BORE, Clang, x86-64-v3) construit, empaqueté, installé et signé MOK ; scx_rago chargé ; clé MOK inscrite ; chaîne shim → systemd-boot → noyau en place. Latence fiable : moyenne ≈ 4,2 µs, 99,98 % des réveils ≤ 25 µs, pics de 2 à 3,3 ms qui viennent de la plateforme. **Secure Boot actif validé le 19/12** (nouvelle clé MOK, test de M0 = PASS). Restent aussi : la comparaison avec Arch sans scx_rago, les défauts du script de build et 2 fichiers à committer | EN COURS (testé sur matériel, partiel) |
 | [[M1 Tuning hôte]] | codé, dans `main` (PR #3) ; VM 59/59 ; jamais testé sur matériel | EN COURS |
 | [[M14 Profils par jeu]] | codé, dans `main` (PR #4) ; vrai noyau 23/23, VM 43/43 ; jamais testé sur matériel | EN COURS |
 | [[M2 Couche Proton]] | codé, dans `main` (PR #5) ; chroot Ubuntu 25.10 116/116 ; jamais testé sur matériel. Risque vu sur la Victus : écran gris à la connexion (kwin, amdgpu), voir plus bas | EN COURS |
@@ -67,7 +67,6 @@ Pour repartir vite : [[Reprendre le projet]]. Voir aussi [[Prochaines étapes]],
   - **other = rt sous scx_rago**.
   - Tableaux complets dans [[M0 Noyau scx_rago]].
 - **Pas fait** :
-  - Secure Boot actif (option A retenue le 12/12, étape B de diagnostic pas finie) ;
   - mesure d'Arch sans scx_rago avec le même protocole et le même état thermique ;
   - test du routage (ce CPU est symétrique : ni X3D ni hybride).
 - **Le script `kernel/tests/m0_hardware_test.sh` répond FAIL (4) le 16/12 à 00:00.** Les 4 échecs :
@@ -119,7 +118,7 @@ Pour repartir vite : [[Reprendre le projet]]. Voir aussi [[Prochaines étapes]],
 - Sofiene coupe sshd et change le mot de passe de `rago`.
 
 ## Ce qui attend Sofiene
-1. **Secure Boot, option A** ([[Décisions]]) : finir l'étape B (diagnostic), puis installer le shim plus récent, réactiver Secure Boot et relancer le test de M0. Détail dans [[Prochaines étapes]].
+1. **Secure Boot : validé le 19/12** ([[Sécurité et boot]]) : Secure Boot actif sur la Victus, test de M0 = PASS. La branche locale `claude/secureboot-mok-eku-19-12` (correction de la clé MOK) attend la demande de push de Rago.
 2. Relire la PR #9 ([[M7 Bibliothèque partagée]]) et dire si les choix techniques de M7 conviennent ([[Décisions]], « Choix techniques de Claude (M7) ») ; puis « fusionne », et lancer [[M6 Fast OS Switch]] avec Claude (module dur). La branche de la PR #9 a été remise à jour sur `main` le 18/12, après la fusion de la PR #12.
 3. Accord pour la PR des correctifs de scripts et de `sources.lock` (section « À committer »).
 

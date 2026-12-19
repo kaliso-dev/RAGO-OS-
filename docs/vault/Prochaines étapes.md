@@ -1,19 +1,17 @@
 ---
 type: pilotage
 tags: [pilotage]
-maj: 2026-12-18
+maj: 2026-12-19
 ---
 # Prochaines étapes
 
 Retour à [[Projet]]. Voir [[État actuel]] et [[Reprendre le projet]].
 
 ## Dans l'ordre (18/12/2026)
-1. **Secure Boot, option A, puis relancer M0** ([[Sécurité et boot]], [[Décisions]]).
-   - **Étape B (diagnostic, rien d'installé)** :
-     - `makepkg` du shim plus récent d'AUR `shim-signed-bin`, sans l'installer ;
-     - trouver l'autorité Microsoft qui l'a signé (UEFI CA 2011 ou 2023) ;
-     - lire la db du firmware HP en lecture seule, et comparer.
-   - **Ensuite, avec l'accord de Sofiene** : installer le shim, réactiver Secure Boot dans le BIOS (F10), vérifier le démarrage « Rago OS » (Boot0005), puis relancer `kernel/tests/m0_hardware_test.sh` et la mesure fiable.
+1. **Secure Boot : fait le 19/12** ([[Sécurité et boot]]). Secure Boot actif sur la Victus, test de M0 = PASS. Restent :
+   - relancer la mesure fiable de latence avec Secure Boot actif (le test du 19/12 a sauté cyclictest) ;
+   - pousser la branche locale `claude/secureboot-mok-eku-19-12` et ouvrir sa PR, quand Rago le demande ;
+   - mettre à jour le dépôt de la Victus (`~/RAGO-OS-`, encore sur `77cdb7b`) une fois la PR fusionnée : les commandes du 19/12 ont tourné depuis `/tmp/rago-mok`.
 2. **Mesurer Arch sans scx_rago**, avec le même protocole et le même état thermique que les mesures du 16/12 (entrée systemd-boot d'Arch, noyau 7.3.8).
    - `runner.sh` s'arrête si scx_rago n'est pas actif : il faut une variante.
    - À décider : mesurer aussi le noyau Rago avec scx_rago arrêté ([[Questions ouvertes]]).
@@ -36,7 +34,7 @@ Retour à [[Projet]]. Voir [[État actuel]] et [[Reprendre le projet]].
 
 ## Déjà fait
 - **Dans `main`, testés sans matériel** (conteneur, VM, chroot) : [[M1 Tuning hôte]], [[M14 Profils par jeu]], [[M2 Couche Proton]], [[M3 Chiffrement LUKS]], [[M4 Updates A-B]], [[M5 Micro-Windows]]. Aucun n'est encore testé sur matériel.
-- **[[M0 Noyau scx_rago]]** : dans `main` et testé sur matériel (VictusHP), sauf Secure Boot.
+- **[[M0 Noyau scx_rago]]** : dans `main` et testé sur matériel (VictusHP), Secure Boot compris depuis le 19/12.
 - [[M7 Bibliothèque partagée]] : codé (14/11) ; côté Linux testé (conteneur, VM qemu avec vrai ntfs3) ; agent Windows jamais exécuté ; PR #9 ouverte, attend « fusionne ».
 
 ## Le nettoyage reste à faire à la fin des tests

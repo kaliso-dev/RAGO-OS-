@@ -1,7 +1,7 @@
 ---
 type: index
 tags: [index, reprise]
-maj: 2026-12-18
+maj: 2026-12-19
 ---
 # Reprendre le projet
 
@@ -14,7 +14,7 @@ maj: 2026-12-18
 - **Matériel** : seul [[M0 Noyau scx_rago]] a tourné sur une vraie machine (VictusHP, SSD externe).
   - Le noyau `6.18.13-rago` et scx_rago marchent.
   - Latence : moyenne ≈ 4,2 µs ; 99,98 % des réveils ≤ 25 µs ; pics de 2 à 3,3 ms qui viennent de la plateforme.
-- **Secure Boot** : le firmware HP refuse le shim Fedora 16.1, donc Secure Boot est désactivé. Option A retenue le 12/12 : shim-signed-bin (shim signé Microsoft) + MOK, Rago OS par défaut. Le diagnostic du refus (étape B) n'est pas fini. Voir [[Sécurité et boot]].
+- **Secure Boot** : **actif et validé sur la Victus le 19/12** (test de M0 = PASS). Le refus du 16/12 venait de notre clé MOK (EKU « modules seulement », refusée par shim), pas de HP. Correction sur la branche locale `claude/secureboot-mok-eku-19-12`, pas encore poussée. Voir [[Sécurité et boot]].
 - **Non commité** (sur la Victus seulement) : `kernel/patches/sources.lock` (6.18.13) et `kernel/patches/local/0001-x86-boot-compressed-disable-jump-tables.patch`.
 
 ## Quoi lire en premier
@@ -41,11 +41,7 @@ maj: 2026-12-18
    - référence d'Arch : `/root/m0-baseline.txt`, **à ne jamais écraser**.
 
 ## Prochaine action exacte
-**Étape B du Secure Boot (diagnostic, rien d'installé)** :
-1. Construire le shim plus récent d'AUR `shim-signed-bin` avec `makepkg`, **sans l'installer**.
-2. Identifier quelle autorité Microsoft a signé ce shim : « UEFI CA 2011 » ou « UEFI CA 2023 ».
-3. Lire, en lecture seule, la db Secure Boot du firmware HP, et comparer.
-4. Avec l'accord de Sofiene seulement : installer le shim, réactiver Secure Boot, relancer le test de M0.
+**Secure Boot** : fait le 19/12 (voir [[Sécurité et boot]] et [[Prochaines étapes]]).
 
 La boucle de `systemd-logind` est arrêtée depuis le 18/12 : le capot est ignoré par un réglage temporaire, à retirer au nettoyage final. Voir [[État actuel]].
 
