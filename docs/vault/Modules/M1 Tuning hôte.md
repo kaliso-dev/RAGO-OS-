@@ -76,6 +76,22 @@ statut: EN COURS
 - **Conclusion** : M1 ne dégrade pas la latence, mais ne l'améliore pas non plus. Les pics de ≈ 3,3 ms ne viennent donc ni du profil d'énergie de la plateforme (`balanced` → `performance`), ni des IRQ non threadées, ni du watchdog, ni de `vm.stat_interval`. Leur origine reste à trouver ([[Questions ouvertes]]). Pistes : C-states `shallow` / `poll` de M1, puis comparaison noyau Rago sans scx_rago et Arch.
 - 0 erreur d'E/S sur le SSD pendant toute la mesure (correctif USB permanent).
 
+## Mesure avec C-states `shallow` (19/12/2026, 00:44–01:21)
+- Sur l'accord de Sofiene (« ok lance ») : `setup_host_tuning.sh install --cstates shallow` (`~/m1-shallow.sh`, journal `~/m1-shallow-20261219.log`), `verify` 35 OK, `/dev/cpu_dma_latency` = **1 µs** sur ce CPU (tuned `cstate.id_no_zero:1|3` ; la VM donnait 3). Puis même protocole, dossier `~/m1-mesure-20261219-0044/`. Mêmes conditions (secteur, 100 °C sous charge).
+
+| passe | moyenne (µs) | p99 | p99.9 | max (µs) | pics > 1 ms |
+|---|---|---|---|---|---|
+| rt-1 | 4,26 | 6 | 7 | 3307 | 198 |
+| rt-2 | 4,47 | 10 | 17 | 3328 | 215 |
+| rt-3 | 4,19 | 6 | 7 | 3321 | 219 |
+| other-1 | 4,19 | 6 | 7 | 3320 | 229 |
+| other-2 | 4,21 | 6 | 7 | 3319 | 223 |
+| other-3 | 4,27 | 7 | 10 | 3322 | 212 |
+
+- hwlatdetect : 0 dépassement.
+- **Conclusion** : identique à `deep` et à M0. Les pics ne viennent pas des C-states, du moins sous charge (la charge `fake_game` occupe les 12 threads, les cœurs dorment peu). `shallow` n'apporte rien en latence et chauffe plus au repos : **le défaut `deep` reste le bon choix** côté latence ; le 1 % low (M2) tranchera pour les jeux.
+- **État laissé sur la Victus** : M1 en `shallow` (mémorisé dans `/etc/rago/host-tuning.conf`), en attendant l'avis de Sofiene pour revenir à `deep`.
+
 ## Critère de test sur matériel (à faire par Sofiene)
 1. `sudo host/setup_host_tuning.sh deps` puis `sudo host/setup_host_tuning.sh install` ; si le noyau Rago est installé : `sudo kernel/build_rago_kernel.sh bootloader` et redémarrer.
 2. `host/setup_host_tuning.sh verify` → code 0 (`tuned-adm active` = rago-gaming, gouverneur performance sur tous les CPU, threadirqs actif).
