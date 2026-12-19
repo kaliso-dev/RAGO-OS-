@@ -52,6 +52,11 @@
 #   --proton-ge-file F     archive Proton-GE déjà téléchargée (vérifiée quand même)
 #   --heroic-file F        paquet Heroic déjà téléchargé (vérifié quand même)
 # Options de deps : --enable-32bit (active multilib / i386, nécessaire à Steam)
+#   --arch-snapshot auto|AAAA/MM/JJ|none   (Arch) dépôt d'où viennent les paquets :
+#     auto (défaut) = l'archive Arch (archive.archlinux.org) du jour de la
+#     dernière mise à jour complète : mêmes versions que le système, jamais de
+#     mise à jour partielle ; none = les miroirs, sans resynchroniser (pacman -S
+#     seul : multilib doit déjà être actif et la base à jour)
 # Options de lock : --proton-ge GE-ProtonX-Y  --heroic vX.Y.Z (défaut : dernière)
 # Options de user : --remove
 # Générales :
@@ -105,6 +110,7 @@ dry_run=0
 cmd=""
 remove=0
 enable_32bit=0
+arch_snapshot=auto
 lock_ge="" lock_heroic=""
 ge_file="" heroic_file=""
 o_ge="" o_default="" o_heroic="" o_lutris="" o_gamemode="" o_mangohud="" o_session="" o_rt=""
@@ -134,6 +140,7 @@ while [ $# -gt 0 ]; do
 	--proton-ge-file) val "$@"; ge_file=$2; shift 2 ;;
 	--heroic-file) val "$@"; heroic_file=$2; shift 2 ;;
 	--enable-32bit) enable_32bit=1; shift ;;
+	--arch-snapshot) val "$@"; arch_snapshot=$2; shift 2 ;;
 	--proton-ge) val "$@"; lock_ge=$2; shift 2 ;;
 	--heroic) val "$@"; lock_heroic=$2; shift 2 ;;
 	--remove) remove=1; shift ;;
@@ -315,17 +322,41 @@ step_deps() {
 	pm=$(pkg_manager)
 	case "$pm" in
 	pacman)
+		local snap conf
+		case "$arch_snapshot" in
+		none) snap="" ;;
+		auto)
+			snap=$(rago_pl_arch_snapshot_date /var/log/pacman.log /var/lib/pacman/sync)
+			[ -n "$snap" ] || die "date de la dernière mise à jour introuvable : --arch-snapshot AAAA/MM/JJ, ou none" ;;
+		[0-9][0-9][0-9][0-9]/[0-9][0-9]/[0-9][0-9]) snap=$arch_snapshot ;;
+		*) die "--arch-snapshot : auto, AAAA/MM/JJ ou none" ;;
+		esac
 		if ! grep -qE '^[[:space:]]*\[multilib\]' /etc/pacman.conf; then
 			[ "$enable_32bit" = 1 ] || die "le dépôt multilib (bibliothèques 32 bits de Steam) n'est pas activé : relancer avec --enable-32bit, ou décommenter [multilib] dans /etc/pacman.conf"
+			# Jamais « pacman -Sy » sur les miroirs : la base deviendrait plus récente
+			# que le système (mise à jour partielle).
+			[ -n "$snap" ] || die "multilib à activer, il faut donc resynchroniser la base : enlever --arch-snapshot none (la base viendra de l'archive Arch du système), ou faire d'abord une mise à jour complète (pacman -Syu)"
 			log "activation du dépôt multilib dans /etc/pacman.conf"
 			[ "$dry_run" = 1 ] || printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> /etc/pacman.conf
-			run pacman -Sy
 		fi
 		pkgs="steam gamemode lib32-gamemode mangohud lib32-mangohud python polkit libcap curl tar vulkan-icd-loader lib32-vulkan-icd-loader"
+		pkgs="$pkgs $(rago_pl_arch_vulkan_pkgs /sys)"
+		pacman -T ttf-font >/dev/null 2>&1 || pkgs="$pkgs ttf-liberation"
 		[ "$S_SESSION" = 1 ] && pkgs="$pkgs gamescope"
 		[ "$S_LUTRIS" = 1 ] && pkgs="$pkgs lutris python-yaml"
-		# shellcheck disable=SC2086
-		run pacman -S --needed --noconfirm $pkgs
+		if [ -n "$snap" ]; then
+			conf=$(mktemp /tmp/rago-pacman.XXXXXX.conf)
+			rago_pl_pacman_snapshot_conf /etc/pacman.conf "$snap" > "$conf"
+			[ "$dry_run" = 1 ] || grep -q '^\[multilib\]' "$conf" || die "multilib absent de $conf"
+			log "paquets pris dans l'archive Arch du $snap (versions du système, pas de mise à jour partielle)"
+			run pacman --config "$conf" -Sy
+			# shellcheck disable=SC2086
+			run pacman --config "$conf" -S --needed --noconfirm $pkgs
+			rm -f "$conf"
+		else
+			# shellcheck disable=SC2086
+			run pacman -S --needed --noconfirm $pkgs
+		fi
 		;;
 	apt)
 		if ! grep -qx i386 <<< "$(dpkg --print-foreign-architectures)"; then
@@ -373,7 +404,9 @@ if sys.argv[1] == "tag":
     print(d["tag_name"])
 else:
     for a in d.get("assets", []):
-        if a["name"].endswith(sys.argv[2]):
+        n = a["name"].lower()
+        # Les releases publient aussi des fichiers ARM : jamais ceux-là.
+        if n.endswith(sys.argv[2]) and not any(x in n for x in ("aarch64", "arm64", "armhf", "armv7")):
             print(a["browser_download_url"]); break
 ' "$@"
 }

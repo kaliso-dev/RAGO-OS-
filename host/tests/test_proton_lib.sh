@@ -220,5 +220,37 @@ check "path_games : pas deux fois" "/a:$tmp/games:/b" "$(PATH="/a:$tmp/games:/b"
 # shellcheck disable=SC2123 # PATH factice voulu
 check "path_games : dossier absent -> rien" "/a" "$(PATH=/a; rago_pl_path_games "$tmp/nope"; echo "$PATH")"
 
+# --- Paquets Arch (pilotes Vulkan, archive) --------------------------------------------------
+check "arch vulkan : Intel + AMD" "vulkan-intel lib32-vulkan-intel vulkan-radeon lib32-vulkan-radeon" "$(rago_pl_arch_vulkan_pkgs "$S")"
+V="$tmp/sys-victus"
+mkgpu "$V" card0 0000:01:00.0 10de 2560 nouveau 0
+mkgpu "$V" card1 0000:06:00.0 1002 1638 amdgpu 1
+check "arch vulkan : nouveau + amdgpu, jamais lib32-nvidia-utils" "vulkan-nouveau lib32-vulkan-nouveau vulkan-radeon lib32-vulkan-radeon" "$(rago_pl_arch_vulkan_pkgs "$V")"
+V2="$tmp/sys-2amd"
+mkgpu "$V2" card0 0000:03:00.0 1002 744c amdgpu 1
+mkgpu "$V2" card1 0000:0c:00.0 1002 164e amdgpu 0
+check "arch vulkan : deux AMD, une fois" "vulkan-radeon lib32-vulkan-radeon" "$(rago_pl_arch_vulkan_pkgs "$V2")"
+V3="$tmp/sys-nv"
+mkgpu "$V3" card0 0000:01:00.0 10de 2684 nvidia 1
+check "arch vulkan : pilote propriétaire" "nvidia-utils lib32-nvidia-utils" "$(rago_pl_arch_vulkan_pkgs "$V3")"
+mkdir -p "$tmp/sys-vide"
+check "arch vulkan : pas de GPU" "vulkan-swrast lib32-vulkan-swrast" "$(rago_pl_arch_vulkan_pkgs "$tmp/sys-vide")"
+
+printf '%s\n' '[2026-12-01T10:00:00+0100] [PACMAN] starting full system upgrade' \
+	'[2026-12-12T16:49:00+0100] [PACMAN] Running '"'"'pacman -Syu'"'"'' \
+	'[2026-12-12T16:50:30+0100] [PACMAN] starting full system upgrade' \
+	'[2026-12-18T23:59:26+0100] [ALPM] installed tuned (2.29.0-1)' > "$tmp/pacman.log"
+mkdir -p "$tmp/sync"
+check "arch archive : dernière mise à jour complète" 2026/12/12 "$(rago_pl_arch_snapshot_date "$tmp/pacman.log" "$tmp/sync")"
+touch -t 202612111350 "$tmp/sync/core.db"; touch -t 202612121650 "$tmp/sync/extra.db"
+check "arch archive : sans journal, base la plus récente" 2026/12/12 "$(rago_pl_arch_snapshot_date "$tmp/nope.log" "$tmp/sync")"
+check "arch archive : rien" "" "$(rago_pl_arch_snapshot_date "$tmp/nope.log" "$tmp/nope")"
+printf '%s\n' '[options]' 'Architecture = auto' '[core]' 'Include = /etc/pacman.d/mirrorlist' '[rago]' 'Include = /etc/pacman.d/rago-mirrorlist' '[multilib]' 'Include = /etc/pacman.d/mirrorlist' > "$tmp/pacman.conf"
+conf=$(rago_pl_pacman_snapshot_conf "$tmp/pacman.conf" 2026/12/12)
+# shellcheck disable=SC2016
+check "arch archive : dépôts officiels vers l'archive" 2 "$(grep -cxF 'Server = https://archive.archlinux.org/repos/2026/12/12/$repo/os/$arch' <<< "$conf")"
+check "arch archive : autres dépôts gardés" 1 "$(grep -cx 'Include = /etc/pacman.d/rago-mirrorlist' <<< "$conf")"
+check "arch archive : plus de miroirs" 0 "$(grep -c 'pacman.d/mirrorlist' <<< "$conf")"
+
 printf '%d tests OK, %d échec(s)\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

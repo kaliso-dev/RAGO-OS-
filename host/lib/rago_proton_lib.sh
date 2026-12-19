@@ -453,3 +453,55 @@ rago_pl_session_env() {
 		echo "STEAM_DISABLE_MANGOAPP_ATOM_WORKAROUND=1"
 	fi
 }
+
+# --- Paquets Arch -------------------------------------------------------------------------
+# Pilotes Vulkan (64 et 32 bits) à demander explicitement pour les GPU présents.
+# Sans eux, « pacman -S --noconfirm steam » prend le premier fournisseur de
+# lib32-vulkan-driver, lib32-nvidia-utils, qui tire nvidia-utils (et sa liste
+# noire de nouveau) même sans GPU NVIDIA ni pilote propriétaire.
+# Aucun GPU reconnu : vulkan-swrast (rendu logiciel), pour que Steam s'installe.
+#   rago_pl_arch_vulkan_pkgs <sysfs>
+rago_pl_arch_vulkan_pkgs() {
+	local list out="" n pci ven did drv bv p
+	list=$(rago_pl_gpu_list "$1")
+	while IFS=$'\t' read -r n pci ven did drv bv; do
+		case "$drv" in
+		amdgpu) p="vulkan-radeon lib32-vulkan-radeon" ;;
+		i915 | xe) p="vulkan-intel lib32-vulkan-intel" ;;
+		nouveau) p="vulkan-nouveau lib32-vulkan-nouveau" ;;
+		nvidia) p="nvidia-utils lib32-nvidia-utils" ;;
+		*) continue ;;
+		esac
+		case " $out " in *" ${p%% *} "*) ;; *) out="$out $p" ;; esac
+	done <<< "$list"
+	[ -n "$out" ] || out=" vulkan-swrast lib32-vulkan-swrast"
+	echo "${out# }"
+}
+
+# Date (AAAA/MM/JJ) de l'archive Arch qui correspond au système installé : la
+# dernière mise à jour complète du journal de pacman, sinon la base de paquets
+# synchronisée la plus récente. Vide si rien n'est trouvé.
+#   rago_pl_arch_snapshot_date <pacman.log> <dossier sync>
+rago_pl_arch_snapshot_date() {
+	local d="" f newest=""
+	if [ -r "$1" ]; then
+		d=$(sed -n 's/^\[\([0-9]\{4\}\)-\([0-9]\{2\}\)-\([0-9]\{2\}\)T.*starting full system upgrade.*/\1\/\2\/\3/p' "$1" | tail -n 1)
+	fi
+	if [ -z "$d" ]; then
+		for f in "$2"/*.db; do
+			[ -e "$f" ] || continue
+			if [ -z "$newest" ] || [ "$f" -nt "$newest" ]; then newest=$f; fi
+		done
+		[ -z "$newest" ] || d=$(date -r "$newest" +%Y/%m/%d)
+	fi
+	echo "$d"
+}
+
+# pacman.conf où chaque dépôt officiel lit l'archive Arch du jour donné au lieu
+# des miroirs : mêmes versions que le système, donc pas de mise à jour partielle.
+#   rago_pl_pacman_snapshot_conf <pacman.conf> <AAAA/MM/JJ>
+rago_pl_pacman_snapshot_conf() {
+	local url="https://archive.archlinux.org/repos/$2"
+	# shellcheck disable=SC2016 # $repo et $arch sont lus par pacman
+	sed -E 's|^[[:space:]]*Include[[:space:]]*=[[:space:]]*/etc/pacman\.d/mirrorlist[[:space:]]*$|Server = '"$url"'/$repo/os/$arch|' "$1"
+}
