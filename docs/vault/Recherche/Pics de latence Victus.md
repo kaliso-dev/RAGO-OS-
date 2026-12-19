@@ -46,7 +46,24 @@ Avec le protocole de M0 (hwlatdetect 5 min, puis 3 × cyclictest rt + other sous
 - Pas de câble Ethernet sur la Victus (seule la carte Wi-Fi en PCI) : on ne peut pas mesurer 36 min sans Wi-Fi tout en gardant le SSH.
 - Piste de réglage : l'économie d'énergie de la carte (LPS). Paramètres disponibles : `rtw89_core disable_ps_mode` (modifiable à chaud), `rtw89_pci disable_aspm_l1`, `disable_aspm_l1ss`, `disable_clkreq` (au chargement du module) ; NetworkManager `802-11-wireless.powersave` = 0 (défaut). Test prêt : `/tmp/rago-ps.sh` (A : `disable_ps_mode=Y`, B : powersave NM coupé, puis tout remis).
 
+## 19/12/2026, 02:34 — réglage trouvé : économie d'énergie du Wi-Fi coupée
+- Accord de Rago (« oui lance le test »). `/tmp/rago-ps.sh` lancé détaché (`systemd-run --unit=rago-ps-test`), sortie dans `/tmp/rago-ps/`. Sonde de 60 s au repos après chaque reconnexion.
+
+| essai | retards > 500 µs en 60 s | max |
+|---|---|---|
+| A : `rtw89_core disable_ps_mode=Y` + reconnexion | 199 | 7,49 ms |
+| B : NetworkManager `802-11-wireless.powersave = 2` (coupé) + reconnexion | 5 | 1,41 ms |
+| C : NetworkManager remis à `0 (default)` + reconnexion | 3 | 1,40 ms |
+| 02:38, sans rien toucher | 3 | 1,55 ms |
+
+- **Lecture** : le paramètre du module (A) n'y fait rien. Couper l'économie d'énergie du Wi-Fi par NetworkManager (B) enlève les blocages. C reste propre parce que NetworkManager, réglé sur « default », ne touche plus à l'économie d'énergie de la carte : elle reste coupée depuis B (déduit ; `iw` n'est pas installé pour le vérifier).
+- **État de la Victus après le test** : réglage NetworkManager remis comme avant (`0 (default)`, `disable_ps_mode=N`), mais **l'économie d'énergie de la carte reste probablement coupée jusqu'au prochain redémarrage** (ou rechargement du pilote).
+- Chiffres à confirmer par une mesure au protocole M0 (36 min, sous charge).
+
 ## Suite
 1. ~~Trace root de 12 s~~ (faite à 02:15, voir plus haut) (`/tmp/rago-trace.sh` : événements workqueue et IRQ avec l'horloge `mono`, sonde en même temps, traceur remis comme avant) pour nommer la fonction qui tourne toutes les 2 s. Lancée à 02:10, le mot de passe sudo n'a pas été tapé (délai dépassé) : à relancer.
-2. ~~Confirmer sans Wi-Fi~~ (fait à 02:28). Reste : nommer la fonction de rtw89 (coupe aussi le SSH, accord de Rago), puis nommer la fonction de rtw89 (function_graph), puis chercher un réglage (économie d'énergie de la carte, ASPM) et mesurer au protocole M0.
+2. ~~Confirmer sans Wi-Fi~~ (fait à 02:28). Reste : nommer la fonction de rtw89 (coupe aussi le SSH, accord de Rago), puis nommer la fonction de rtw89 (function_graph), ~~chercher un réglage~~ (trouvé à 02:34 : économie d'énergie du Wi-Fi coupée), puis mesurer au protocole M0.
 3. Ensuite seulement, si besoin : noyau Rago sans scx_rago, Arch seul.
+
+## Décision à prendre
+- Faut-il que Rago OS coupe l'économie d'énergie du Wi-Fi ? Proposition de Claude : oui, dans [[M1 Tuning hôte]] (fichier NetworkManager `wifi.powersave = 2` posé par `install`, retiré par `uninstall`, vérifié par `verify`), pour toutes les cartes et pas seulement rtw89. Coût : un peu de batterie quand le Wi-Fi est au repos. À valider par Rago ([[Questions ouvertes]]).
