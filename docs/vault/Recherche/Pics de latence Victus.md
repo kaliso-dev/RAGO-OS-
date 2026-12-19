@@ -33,7 +33,20 @@ Avec le protocole de M0 (hwlatdetect 5 min, puis 3 × cyclictest rt + other sous
 - Autres travaux vus, sans lien avec les blocages : `commit_work` (affichage amdgpu, 1,5 ms toutes les 0,5 s, préemptible), écritures ext4 sur le SSD USB (pas aux mêmes instants).
 - **Conclusion** : les pics de ≈ 3,3 ms de M0 / M1 viennent très probablement du pilote Wi-Fi rtw89, pas du noyau Rago, de scx_rago ni de M1. À confirmer par une mesure sans Wi-Fi.
 
+## 19/12/2026, 02:28 — confirmé sans Wi-Fi
+- Accord de Rago (« vasy »). Script `/tmp/rago-wifi.sh` lancé détaché (`systemd-run --unit=rago-wifi-test`), sortie dans `/tmp/rago-wifi/` : `nmcli radio wifi off`, sonde 60 s, Wi-Fi remis (reconnecté seul), sonde 60 s. Au repos, écran de connexion affiché.
+
+| état | retards > 500 µs en 60 s | max |
+|---|---|---|
+| Wi-Fi coupé | 7 | 1,68 ms |
+| Wi-Fi remis | 258 | 7,71 ms |
+
+- **Confirmé : le Wi-Fi (rtw89) fait presque tous les blocages.** Il reste quelques retards isolés sans Wi-Fi (jusqu'à 1,7 ms), source pas cherchée.
+- La trace function_graph de 5 s pour nommer la fonction exacte est vide (le passage du traceur à `nop` a vidé le tampon avant la copie) : à refaire si besoin.
+- Pas de câble Ethernet sur la Victus (seule la carte Wi-Fi en PCI) : on ne peut pas mesurer 36 min sans Wi-Fi tout en gardant le SSH.
+- Piste de réglage : l'économie d'énergie de la carte (LPS). Paramètres disponibles : `rtw89_core disable_ps_mode` (modifiable à chaud), `rtw89_pci disable_aspm_l1`, `disable_aspm_l1ss`, `disable_clkreq` (au chargement du module) ; NetworkManager `802-11-wireless.powersave` = 0 (défaut). Test prêt : `/tmp/rago-ps.sh` (A : `disable_ps_mode=Y`, B : powersave NM coupé, puis tout remis).
+
 ## Suite
 1. ~~Trace root de 12 s~~ (faite à 02:15, voir plus haut) (`/tmp/rago-trace.sh` : événements workqueue et IRQ avec l'horloge `mono`, sonde en même temps, traceur remis comme avant) pour nommer la fonction qui tourne toutes les 2 s. Lancée à 02:10, le mot de passe sudo n'a pas été tapé (délai dépassé) : à relancer.
-2. Confirmer : sonde avec le Wi-Fi coupé 60 s (coupe aussi le SSH, accord de Rago), puis nommer la fonction de rtw89 (function_graph), puis chercher un réglage (économie d'énergie de la carte, ASPM) et mesurer au protocole M0.
+2. ~~Confirmer sans Wi-Fi~~ (fait à 02:28). Reste : nommer la fonction de rtw89 (coupe aussi le SSH, accord de Rago), puis nommer la fonction de rtw89 (function_graph), puis chercher un réglage (économie d'énergie de la carte, ASPM) et mesurer au protocole M0.
 3. Ensuite seulement, si besoin : noyau Rago sans scx_rago, Arch seul.
