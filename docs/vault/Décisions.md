@@ -1,7 +1,7 @@
 ---
 type: règle
 tags: [décisions]
-maj: 2026-12-19
+maj: 2026-12-21
 ---
 # Décisions
 
@@ -63,6 +63,8 @@ Chaque décision de Sofiene, datée. Retour à [[Projet]]. La plus récente prim
 - **18/12 — Boucle de logind : le capot est ignoré pendant les tests (option b).** Mots du chef : « applique l'option b. Mets HandleLidSwitch=ignore (et HandleLidSwitchExternalPower=ignore) dans un drop-in /etc/systemd/logind.conf.d/, redémarre systemd-logind, vérifie que la boucle s'arrête (CPU de logind ≈ 0) et réduis le journal (journalctl --vacuum-size=200M). Note-le comme réglage temporaire, à annuler au nettoyage final avec le démasquage de la veille. »
   - Fait le 18/12 vers 18:05. Détail et contrôles dans [[État actuel]].
 - **18/12 — Fusion des PR #12 et #9, puis M6.** Mots du chef : « Fusionne d'abord #12, puis remets #9 à jour sur main et fusionne-la. Ensuite, attaque M6 (Fast OS Switch). » Règles rappelées : « Ne modifie et ne pousse rien sans ma demande. » et « Mets le vault à jour à chaque tâche terminée. » Fait le 18/12 : commits de fusion `0c4506e` (#12) et `1420497` (#9). Voir [[Journal]].
+
+- **20/12 — Micro-Windows ([[M5 Micro-Windows]]) construit dans une VM sur la Victus, `sda2` réduit, image posée à la main.** Mots de Rago : « pour le point trois tu peux réduire sda2 et poser l'image à la main comme tu dis », puis « oui ça me vas pour la vm vu que y a pas d'autre solution ce ssd est entièrement dédié à rago os ». Construction dans une VM qemu sur l'Arch de la Victus (le Mac est en arm64) ; `sda2` (ext4, racine, 237,5 Go dont 104 utilisés le 20/12) réduit hors ligne depuis une clé GParted Live, la place libérée reçoit le micro-Windows et RAGO-COMM ; pose manuelle de l'image (Windows Setup refuse les disques USB). Taille gardée pour `sda2` : 150 Go proposés par Claude, pas encore confirmés par Rago dans ce fil.
 
 ## Choix techniques de Claude (M0, 12/11) — à valider par Sofiene
 Ce ne sont pas des décisions de Sofiene : choix d'implémentation faits pendant M0, modifiables.

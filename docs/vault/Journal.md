@@ -1,7 +1,7 @@
 ---
 type: pilotage
 tags: [journal]
-maj: 2026-12-20
+maj: 2026-12-21
 ---
 # Journal
 
@@ -104,3 +104,4 @@ Une ligne datée par événement marquant. Retour à [[Projet]].
 - **20/12/2026 (soir)** — Le « gamemode refusé par polkit » de la mesure CS2 est **voulu** : la règle `40-rago-gamemode.rules` de [[M2 Couche Proton]] lui retire gouverneur, cœurs, GPU et sysctl, et `gamemode.ini` met `renice=0` / `ioprio=0`. Pas un effet du lancement par SSH ; rien à corriger. Vault corrigé.
 - **20/12/2026 (soir)** — [[M14 Profils par jeu]] : test `sched_hint_bin()` de `tests/cli.rs` corrigé pour Cargo 1.100 (chemin pris à côté de `CARGO_BIN_EXE_rago-profiled`), 31 + 12 OK sur la Victus sans variable d'environnement (PR #30).
 - **20/12/2026 (soir)** — [[M2 Couche Proton]] : **session « Rago OS (jeu plein écran) » testée sur la Victus** (Steam Big Picture, gamescope sur le GPU AMD, VRR / HDR / tearing annoncés, CS2 lancé dedans) et **premier jeu Windows par Proton-GE** (Muck : `rago-launch` → `rago-profiled` → gamemode → GE-Proton11-19 → `Muck.exe`). Constats : HUD éteint tant que le joueur ne choisit pas de niveau, Ctrl + 2 inutilisable en jeu (Maj + Tab d'abord), recopie d'image entre la RTX et l'AMD.
+- **21/12/2026 (nuit)** — [[M5 Micro-Windows]] : **premier passage réel**. Sur l'accord de Rago (VM de construction sur la Victus), `qemu-base` / `edk2-ovmf` / `swtpm` installés sur la Victus (sudo tapé par Rago), ISO Windows 11 26300.9457 fr-FR de Rago copiée dans `~/m5` (SHA-256 identique). VM qemu sans réseau : Windows installé sans intervention (≈ 12 min), puis `compile_micro_engine.ps1 -PlanOnly` (code `868aea1`) : index 6 Pro, **0 erreur**, 1 avertissement (DISM 26100 < image 26300), 39 Appx sur 47 retirés, 4 fonctions à la demande, 5 fonctionnalités, 0 pilote, 8 min 57 s. Clé GParted Live 1.8.1-6 préparée sur le Mac pour réduire `sda2` (correctif USB du boîtier dans les 10 entrées). Le Mac s'est éteint (batterie) pendant la 1re copie de la clé : refaite. À trancher : retrait du Store, de winget et de l'appli Xbox ([[Questions ouvertes]]).
