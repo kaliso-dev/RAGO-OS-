@@ -38,11 +38,11 @@ Première mesure de jeu réel de Rago OS. Retour à [[État actuel]]. Modules : 
 - Journal MangoHud de toute la session (`~/.config/MangoHud/cs2.conf` : `autostart_log=1`), puis **fenêtre = passage en jeu + 3 s jusqu'au résultat − 1 s** (heures de `console.log`), environ 12 900 images par passe. 1 % low = 1000 / temps d'image au rang 1 % des pires, même définition que `rago_frametime_stats` ([[M1 Tuning hôte]]).
 - 6 passes alternées avec / sans, pause de 2 min entre deux, une passe d'échauffement avant (non comptée).
 - **« Avec »** : `rago-scx` (scx_rago), `rago-profiled` (profil `counter-strike-2` : C-states `shallow`, gouverneur `performance`, THP `madvise`), tuned `rago-gaming`.
-- **« Sans »** : les trois arrêtés (`sched_ext` désactivé, ordonnanceur EEVDF du noyau). **Restent dans les deux modes** : réglages fixes de M1 (sysctl, zram, threadirqs, irqbalance, E/S), gouverneur `performance` (il reste après l'arrêt de tuned), MangoHud, et **gamemode** (le script voulait le couper par `~/.config/rago/proton-layer.conf`, mais le dossier n'existait pas : il est resté actif partout). Ce n'est donc **pas** une comparaison contre un Arch nu, mais l'effet de scx_rago + M14 + tuned.
+- **« Sans »** : les trois arrêtés (`sched_ext` désactivé, ordonnanceur EEVDF du noyau). **Restent dans les deux modes** : réglages fixes de M1 (sysctl, zram, threadirqs, irqbalance, E/S), gouverneur `performance` (il reste après l'arrêt de tuned), MangoHud, et **gamemode** (le script voulait le couper par `~/.config/rago/proton-layer.conf`, mais le dossier n'existait pas : il est resté actif partout ; sans effet sur la mesure, gamemode ne règle presque rien dans Rago, voir plus bas). Ce n'est donc **pas** une comparaison contre un Arch nu, mais l'effet de scx_rago + M14 + tuned.
 - Script : `~/rago-m2/auto.sh` (lancé par `systemd-run`, sudo une fois), récolte `~/rago-m2/recolte.sh`, analyse `~/rago-m2/analyse.py`. Données : `~/rago-m2/mesure/` sur la Victus (CSV MangoHud, consoles, `resume.txt` avec l'état de chaque passe).
 
 ## Constats en passant
-- **gamemode n'agit presque pas** : `pkexec` refusé (« Not authorized ») pour le gouverneur, et « Skipping ioprio ». Probable effet du lancement par SSH (Steam hors de la session active pour polkit) ; à revoir avec Steam lancé depuis le bureau ([[Questions ouvertes]]).
+- **gamemode n'agit presque pas** (`pkexec` refusé pour le gouverneur, « Skipping ioprio ») : c'est **voulu** : la règle polkit de Rago (`40-rago-gamemode.rules`) refuse à gamemode le gouverneur, les cœurs, le GPU et les sysctl (laissés à M14, M0, M9, M1), et `gamemode.ini` met `renice=0` et `ioprio=0` (« ioprio was (0) but we expected (4) » : le jeu est déjà à la bonne priorité, rien à changer). gamemode ne garde que l'écran de veille bloqué et le signal « GameMode actif ». Vérifié le 20/12 au soir (règles et `/etc/gamemode.ini` de la Victus) : pas un effet du lancement par SSH, rien à corriger.
 - CS2 tourne sur la RTX 3060 par NVK, pas sur l'iGPU AMD.
 - Le profil M14 s'applique bien par le hook : `rago-profiled status` = session ACTIVE « cs2.sh », profil `counter-strike-2`, latence C-states effective 1 µs, base remise à la fin.
 
@@ -50,4 +50,3 @@ Première mesure de jeu réel de Rago OS. Retour à [[État actuel]]. Modules : 
 - Plus de passes (5 à 10 par mode) pour confirmer le +3,8 % de 1 % low.
 - Séparer les effets : scx_rago seul, M14 seul (C-states `shallow`), tuned seul.
 - Comparer à Arch nu (noyau d'Arch, sans M1) : demande un redémarrage.
-- Couper vraiment gamemode dans « sans », ou le faire marcher dans « avec ».
