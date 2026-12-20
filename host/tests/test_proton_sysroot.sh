@@ -23,8 +23,8 @@ yes_() { if "$@"; then echo oui; else echo non; fi; }
 
 # --- fausse archive Proton-GE + sources.lock de test ------------------------------------------
 GE="GE-Proton10-99"
-mk_ge() { # mk_ge <dossier de sortie>
-	local w="$tmp/ge-src"
+mk_ge() { # mk_ge <archive> [dossier de tête, défaut $GE]
+	local w="$tmp/ge-src" top=${2:-$GE}
 	rm -rf "$w"; mkdir -p "$w/$GE/files/bin"
 	cat > "$w/$GE/compatibilitytool.vdf" <<-EOF
 	"compatibilitytools"
@@ -44,7 +44,8 @@ mk_ge() { # mk_ge <dossier de sortie>
 	printf '"manifest"\n{\n  "version" "2"\n  "commandline" "/proton %%verb%%"\n  "require_tool_appid" "1628350"\n}\n' > "$w/$GE/toolmanifest.vdf"
 	printf '#!/usr/bin/env python3\n' > "$w/$GE/proton"; chmod 0777 "$w/$GE/proton"
 	echo wine > "$w/$GE/files/bin/wine"
-	tar -czf "$1" -C "$w" "$GE"
+	[ "$top" = "$GE" ] || mv "$w/$GE" "$w/$top"
+	tar -czf "$1" -C "$w" "$top"
 }
 mk_ge "$tmp/$GE.tar.gz"
 sha=$(sha512sum "$tmp/$GE.tar.gz" | cut -d' ' -f1)
@@ -203,6 +204,22 @@ check "lock : Proton-GE x86_64" "file://$F/GE-Proton11-19-x86_64.tar.gz" "$(awk 
 check "lock : empreinte de l'archive x86_64" "sha512:$(sha512sum "$F/GE-Proton11-19-x86_64.tar.gz" | cut -d' ' -f1)" "$(awk '$1 == "proton-ge" { print $4 }' "$tmp/lock-arm.lock")"
 check "lock : Heroic .pacman x64" "file://$F/Heroic-2.22.4-linux-x64.pacman" "$(awk '$1 == "heroic-pacman" { print $3 }' "$tmp/lock-arm.lock")"
 check "lock : Heroic .deb amd64" "file://$F/Heroic-2.22.4-linux-amd64.deb" "$(awk '$1 == "heroic-deb" { print $3 }' "$tmp/lock-arm.lock")"
+
+# --- archive dont le dossier de tête est « <version>-x86_64 » (GE-Proton11-19 et après) -----
+mk_ge "$tmp/ge-x86.tar.gz" "$GE-x86_64"
+RX="$tmp/root-x86"; mkdir -p "$RX"
+printf 'proton-ge %s https://example.invalid/x.tar.gz sha512:%s\nheroic-pacman PENDING PENDING PENDING\nheroic-deb PENDING PENDING PENDING\n' "$GE" "$(sha512sum "$tmp/ge-x86.tar.gz" | cut -d' ' -f1)" > "$tmp/x86.lock"
+RAGO_PROTON_LOCK="$tmp/x86.lock" bash "$setup" --root "$RX" install --proton-ge-file "$tmp/ge-x86.tar.gz" >/dev/null 2>&1
+check "GE -x86_64 : code" 0 $?
+check "GE -x86_64 : installé sous le nom de la version" oui "$(yes_ test -f "$RX/usr/share/steam/compatibilitytools.d/$GE/compatibilitytool.vdf")"
+check "GE -x86_64 : marque Rago" oui "$(yes_ test -f "$RX/usr/share/steam/compatibilitytools.d/$GE/.rago-proton-layer")"
+check "GE -x86_64 : pas de dossier -x86_64" non "$(yes_ test -e "$RX/usr/share/steam/compatibilitytools.d/$GE-x86_64")"
+mk_ge "$tmp/ge-autre.tar.gz" "GE-Proton9-1"
+RY="$tmp/root-autre"; mkdir -p "$RY"
+printf 'proton-ge %s https://example.invalid/x.tar.gz sha512:%s\nheroic-pacman PENDING PENDING PENDING\nheroic-deb PENDING PENDING PENDING\n' "$GE" "$(sha512sum "$tmp/ge-autre.tar.gz" | cut -d' ' -f1)" > "$tmp/autre.lock"
+RAGO_PROTON_LOCK="$tmp/autre.lock" bash "$setup" --root "$RY" install --proton-ge-file "$tmp/ge-autre.tar.gz" >/dev/null 2>&1
+check "GE autre version dans l'archive : refusé" 1 $?
+check "GE autre version : rien installé" non "$(yes_ test -e "$RY/usr/share/steam/compatibilitytools.d/$GE")"
 
 printf '%d tests OK, %d échec(s)\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

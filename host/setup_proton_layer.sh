@@ -507,7 +507,7 @@ install_files() {
 }
 
 install_proton_ge() {
-	local f rc=0 ver url hash dst tmp name
+	local f rc=0 ver url hash dst tmp name src d
 	[ "$S_GE" = 1 ] || { log "Proton-GE : non demandé (--no-proton-ge)"; return 0; }
 	read -r ver url hash < <(rago_pl_lock_get "$LOCK" proton-ge) || die "proton-ge absent de $LOCK"
 	dst="$R$P_COMPAT/$ver"
@@ -531,12 +531,22 @@ install_proton_ge() {
 	mkdir -p "$R$P_COMPAT"
 	tmp=$(mktemp -d "$R$P_COMPAT/.rago-tmp.XXXXXX")
 	tar -xzf "$f" -C "$tmp" || { rm -rf "$tmp"; die "archive Proton-GE illisible : $f"; }
-	[ -f "$tmp/$ver/compatibilitytool.vdf" ] || { rm -rf "$tmp"; die "archive Proton-GE inattendue : $ver/compatibilitytool.vdf absent"; }
-	name=$(rago_pl_compat_tool_name "$tmp/$ver/compatibilitytool.vdf")
+	# Un seul dossier en tête de l'archive : « <version> » jusqu'à GE-Proton10,
+	# « <version>-x86_64 » depuis que les releases publient aussi l'ARM (11-19).
+	# Il est installé sous le nom de la version.
+	src=""
+	for d in "$tmp"/*/; do
+		[ -f "${d}compatibilitytool.vdf" ] || continue
+		[ -z "$src" ] || { rm -rf "$tmp"; die "archive Proton-GE inattendue : plusieurs dossiers avec compatibilitytool.vdf"; }
+		src=${d%/}
+	done
+	[ -n "$src" ] || { rm -rf "$tmp"; die "archive Proton-GE inattendue : compatibilitytool.vdf absent"; }
+	case "${src##*/}" in "$ver" | "$ver"-x86_64) ;; *) rm -rf "$tmp"; die "archive Proton-GE inattendue : dossier ${src##*/} (attendu $ver)" ;; esac
+	name=$(rago_pl_compat_tool_name "$src/compatibilitytool.vdf")
 	[ -n "$name" ] || { rm -rf "$tmp"; die "nom de l'outil introuvable dans compatibilitytool.vdf"; }
-	printf '# Rago OS — Proton-GE épinglé (%s)\nversion=%s\nname=%s\nsha=%s\n' "$RAGO_PROTON_MARKER" "$ver" "$name" "$hash" > "$tmp/$ver/$GE_MARK"
+	printf '# Rago OS — Proton-GE épinglé (%s)\nversion=%s\nname=%s\nsha=%s\n' "$RAGO_PROTON_MARKER" "$ver" "$name" "$hash" > "$src/$GE_MARK"
 	rm -rf "$dst"
-	mv "$tmp/$ver" "$dst"
+	mv "$src" "$dst"
 	rm -rf "$tmp"
 	chmod -R go-w "$dst"
 	S_GE_NAME=$name

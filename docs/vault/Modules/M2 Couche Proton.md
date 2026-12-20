@@ -6,7 +6,7 @@ statut: EN COURS
 ---
 # M2 Couche Proton
 
-> Phase A. Statut : **EN COURS** — code écrit le 13/11/2026, testé sans matériel (conteneur, chroot Ubuntu 25.10 avec les vrais paquets) ; **jamais testé sur vrai matériel**. Fusionné dans `main` le 13/11 (PR #5). Proton-GE et Heroic restent à épingler (`host/setup_proton_layer.sh lock`, GitHub inaccessible depuis l'environnement de Claude). Affichage, VRR, HDR, tearing, `--rt`, FPS et effet du pré-chauffage : **en attente de matériel**. Retour à [[Projet]], carte [[Architecture]], vue d'ensemble [[Couche Proton]].
+> Phase A. Statut : **EN COURS** — code écrit le 13/11/2026, testé sans matériel (conteneur, chroot Ubuntu 25.10 avec les vrais paquets) ; **installé sur la Victus le 20/12** (`verify` 29 OK, 0 échec), pas encore essayé avec un vrai jeu. Fusionné dans `main` le 13/11 (PR #5). Proton-GE et Heroic **épinglés le 19/12** : GE-Proton11-19 (archive x86_64, sha512 vérifié contre le `.sha512sum` publié et recoupé depuis le Mac) et Heroic v2.22.4 (`.pacman` x64 et `.deb` amd64, sha256), dans `host/proton/sources.lock`. Affichage, VRR, HDR, tearing, `--rt`, FPS et effet du pré-chauffage : **en attente de matériel**. Retour à [[Projet]], carte [[Architecture]], vue d'ensemble [[Couche Proton]].
 
 **Objectif.** Jeu natif Linux d'élite (Proton), avec les accroches profils ([[M14 Profils par jeu]]) et hint ordonnanceur ([[M0 Noyau scx_rago]]), par-dessus la base [[M1 Tuning hôte]].
 
@@ -58,13 +58,20 @@ Réglages : env > `~/.config/rago/proton-layer.conf` > `/etc/rago/proton-layer.c
 - Tout d'un coup : `host/tests/run_m2_tests.sh` (sans root) ; `--chroot` ajoute le test avec les vrais paquets (root).
 - `shellcheck` propre sur tous les scripts.
 
-## Corrigé le 19/12 avant l'installation sur la Victus (branche locale `claude/m2-correctifs-deps`, pas poussée)
+## Corrigé le 19/12 avant l'installation sur la Victus (PR #26, branche `claude/m2-correctifs-deps`, fusionnée dans `main` le 19/12, `cf9145b`)
 Trois défauts trouvés à la lecture du code, avant toute installation :
 1. **`deps --enable-32bit` lançait `pacman -Sy`** sur les miroirs (interdit : la base devient plus récente que le système, donc mise à jour partielle ; la base de la Victus date du 12/12). Désormais, sur Arch, `deps` prend les paquets dans **l'archive Arch** (`archive.archlinux.org/repos/AAAA/MM/JJ`) du jour de la dernière mise à jour complète (lu dans `/var/log/pacman.log`, sinon la date de la base) : mêmes versions que le système. Le `pacman.conf` de l'archive est un fichier temporaire, `/etc/pacman.conf` garde ses miroirs. Option `--arch-snapshot auto|AAAA/MM/JJ|none` (`none` = miroirs sans resynchroniser ; refusé si multilib reste à activer). Fonctions `rago_pl_arch_snapshot_date` et `rago_pl_pacman_snapshot_conf` dans `host/lib/rago_proton_lib.sh`.
 2. **Pilote Vulkan 32 bits** : `steam` dépend de `lib32-vulkan-driver` ; avec `--noconfirm`, pacman prend le premier fournisseur, `lib32-nvidia-utils`, qui tire `nvidia-utils` et sa liste noire de `nouveau` (vérifié dans la base Arch du 12/12). `deps` demande maintenant les pilotes des GPU présents (`rago_pl_arch_vulkan_pkgs` : amdgpu → `vulkan-radeon` + `lib32-vulkan-radeon`, nouveau → `vulkan-nouveau` + `lib32-vulkan-nouveau`, i915 / xe → Intel, nvidia → `nvidia-utils`, aucun → `vulkan-swrast`), et `ttf-liberation` si aucune police ne fournit `ttf-font`.
 3. **`lock` aurait épinglé les fichiers ARM** : les releases récentes de Proton-GE (GE-Proton11-19, 14/12) et de Heroic (v2.22.4) publient aussi des fichiers aarch64 / arm64, listés en premier, et `lock` prenait le premier fichier qui finit par `.tar.gz` / `.pacman`. Il les écarte désormais.
 
 Tests (sur la Victus, sans root, dans `/tmp`, effacé ensuite) : `host/tests/test_proton_lib.sh` **105/105** (11 nouveaux), `host/tests/test_proton_sysroot.sh` **69/69** (5 nouveaux : `lock` contre une fausse API GitHub avec fichiers ARM en tête). `shellcheck` pas lancé (absent du Mac et de la Victus). Le chemin `deps` sur l'archive n'est testé que par ses fonctions : le vrai essai sera l'installation.
+
+## Installé sur la Victus (19–20/12/2026)
+- `deps --enable-32bit` (19/12, ~21:30) : multilib activé dans `/etc/pacman.conf` (copie d'avant : `~/rago-m2/pacman.conf.avant-m2`), base et paquets pris dans l'archive Arch du **2026/12/12** (date de la dernière mise à jour complète, lue dans le journal de pacman). 133 paquets, 184 Mo : Steam 1.0.0.87, gamemode 1.8.2, MangoHud 0.8.4, gamescope 3.17.1, pilotes `vulkan-radeon` / `lib32-vulkan-radeon` et `vulkan-nouveau` / `lib32-vulkan-nouveau`. **Pas de `lib32-nvidia-utils` ni `nvidia-utils`** (vérifié). Groupes `gamemode` et `seat` créés.
+- `lock` lancé sur la Victus : GE-Proton11-19 et Heroic v2.22.4 épinglés (PR #27).
+- `install --no-heroic` : un **4e défaut** est apparu, l'archive GE-Proton11-19 a pour dossier de tête `GE-Proton11-19-x86_64` (au lieu du nom de la version) et `install` la refusait. Corrigé (le dossier est accepté et installé sous le nom de la version ; une autre version est refusée), `test_proton_sysroot.sh` 75/75, PR #27. Relancé le 20/12 à 03:56 : Proton-GE dans `/usr/share/steam/compatibilitytools.d/GE-Proton11-19/` (outil Steam « GE-Proton11-19-x86_64 »). Heroic laissé de côté : son paquet tirerait ses dépendances des miroirs du jour.
+- `verify` : **29 OK, 0 échec**, 1 attention (`fossilize-replay` absent jusqu'au premier démarrage de Steam), 3 points « matériel ». Base M1 intacte (`setup_host_tuning.sh verify` = 0), `rago-profiled` et `rago-scx` actifs. Journaux : `~/rago-m2/install.log`, `~/rago-m2/install2.log`.
+- Reste : démarrer Steam une fois dans la session (connexion de Rago), le fermer, `host/setup_proton_layer.sh user`, installer un jeu, puis la mesure du 1 % low avec et sans Rago.
 
 ## Pas encore testé — EN ATTENTE DE MATÉRIEL
 - La session gamescope démarrée (impossible sans GPU, voir plus haut), puis affichage plein écran, VRR, HDR, tearing en jeu et `--rt` sur un vrai écran / GPU.
@@ -73,7 +80,7 @@ Tests (sur la Victus, sans root, dans `/tmp`, effacé ensuite) : `host/tests/tes
 - FPS, 1 % low, saccades de compilation de shaders avec / sans pré-chauffage.
 - Un vrai jeu Proton (et un jeu EAC / BattlEye compatible Linux) lancé par Steam avec le hook.
 - Vrai Steam démarré (il se télécharge au premier lancement) : formats `localconfig.vdf` / `config.vdf` réels, fossilize de Steam.
-- Proton-GE et Heroic : pas encore épinglés (`host/setup_proton_layer.sh lock` à lancer avec accès GitHub).
+- Proton-GE et Heroic : épinglés le 19/12 (GE-Proton11-19, Heroic v2.22.4).
 - Base Arch / base Rago : seulement Ubuntu 25.10 testé.
 - **Victus (portable hybride AMD + NVIDIA)** : l'écran interne est sur l'iGPU AMD (DCN 2.1), la RTX 3060 n'a aucun écran. Le pilote d'affichage AMD refuse certaines configurations (vu le 19/12 dans le kwin de l'écran de connexion, voir [[État actuel]], « Écran gris ») : surveiller les mêmes refus avec gamescope (`--hdr-enabled` par défaut, 144 Hz), et vérifier qu'il prend bien le GPU AMD (`vulkan-nouveau` est aussi installé ; sinon `--prefer-vk-device 1002:1638`).
 
