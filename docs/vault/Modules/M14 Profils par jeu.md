@@ -1,7 +1,7 @@
 ---
 type: module
 tags: [module, phase-A]
-maj: 2026-12-19
+maj: 2026-12-20
 statut: EN COURS
 ---
 # M14 Profils par jeu
@@ -49,7 +49,8 @@ statut: EN COURS
 - `sudo daemons/rago-profiled/install.sh install --user rago` : service `rago-profiled` actif et lancé au démarrage, base communautaire (5 profils) dans `/usr/share/rago/profiles/`. Le groupe `rago` du socket est ici le groupe principal de l'utilisateur `rago`.
 - `sudo daemons/rago-profiled/tests/real_kernel_test.sh --bin /usr/bin/rago-profiled` : **23/23 PASS** sur le noyau `6.18.13-rago`, **avec le vrai gouverneur cpufreq** cette fois (`performance` après le jeu, base de M1). Journal : `~/m14-install.log` sur la Victus.
 - Après : `rago-profiled status` = base (gouverneur `performance`, THP `madvise`, C-states `deep` de M1, mitigations du noyau `on`, hooks M9 et M5/M6 absents) ; `host/setup_host_tuning.sh verify` = 0 (base M1 intacte).
-- Reste : un vrai jeu lancé avec `rago-profiled launch -- %command%` (après [[M2 Couche Proton]]), `rago-sched-hint list` pendant le jeu, puis le 1 % low profil contre base.
+- **20/12 : premier vrai jeu.** CS2 lancé par le hook de [[M2 Couche Proton]] : `rago-profiled status` = session ACTIVE « cs2.sh », profil `counter-strike-2` (gouverneur `performance`, THP `madvise`, C-states `shallow` : latence effective 1 µs au lieu de `deep`), base remise à la fin du jeu (vu après la passe d’échauffement).
+- Mesure (M14 + scx_rago + tuned ensemble, contre rien de tout ça) : 1 % low **+3,8 %**, 0,1 % low **+12 %**, FPS moyen identique. La part de M14 seul n'est pas encore isolée. Détail : [[Mesure CS2 avec et sans Rago]]. Profil `counter-strike-2` laissé `verified = false` (3 passes, effet pas isolé).
 
 ## Critère de test sur matériel (à faire par Sofiene)
 1. M0 et M1 installés. `daemons/rago-profiled/install.sh build`, puis `sudo daemons/rago-profiled/install.sh install --user <toi>` ; se reconnecter (groupe rago).

@@ -1,7 +1,7 @@
 ---
 type: pilotage
 tags: [journal]
-maj: 2026-12-19
+maj: 2026-12-20
 ---
 # Journal
 
@@ -100,3 +100,4 @@ Une ligne datée par événement marquant. Retour à [[Projet]].
 - **19/12/2026** — [[M2 Couche Proton]] : avant l'installation sur la Victus, 3 défauts trouvés et corrigés sur la branche locale `claude/m2-correctifs-deps` (pas poussée) : `deps` lançait `pacman -Sy` (remplacé par l'archive Arch du jour de la dernière mise à jour complète), `--noconfirm` aurait installé `lib32-nvidia-utils` (liste noire de `nouveau`), `lock` aurait épinglé les archives ARM de Proton-GE et Heroic. Tests 105/105 et 69/69 sur la Victus.
 - **19/12/2026** — PR #26 (correctifs de `deps` / `lock` de [[M2 Couche Proton]]) fusionnée dans `main` (`cf9145b`) à la demande de Rago. [[M14 Profils par jeu]] **installé sur la Victus** : service `rago-profiled` actif, test sur le vrai noyau 23/23 (vrai gouverneur cpufreq), tests Rust 43/43, base M1 intacte (`verify` = 0). Défaut vu dans un test (chemin de `rago-sched-hint` avec Cargo 1.100), à corriger.
 - **20/12/2026** — [[M2 Couche Proton]] **installé sur la Victus** : paquets de l'archive Arch du 12/12 (Steam, gamemode, MangoHud, gamescope ; radeon + nouveau, pas de pilote NVIDIA), GE-Proton11-19 épinglé et installé, `verify` 29 OK / 0 échec, base M1 intacte. Un 4e défaut corrigé en route (dossier `-x86_64` de l'archive Proton-GE), PR #27. Reste : Steam (connexion de Rago), un jeu, la mesure.
+- **20/12/2026** — Premier jeu réel sur Rago OS. CS2 installé sur la Victus par Rago, branché au hook de [[M2 Couche Proton]] (`setup_proton_layer.sh user`), profil [[M14 Profils par jeu]] `counter-strike-2` appliqué au lancement. Mesure automatique (carte CS2 FPS BENCHMARK DUST2, 6 passes alternées, 11:59–13:11) : avec Rago (scx_rago + M14 + tuned) **1 % low 49,2 contre 47,4 (+3,8 %), 0,1 % low +12 %, images > 25 ms −26 %, FPS moyen identique (101)**. M1 et gamemode restaient actifs dans les deux modes. gamemode refusé par polkit (lancement par SSH). Détail : [[Mesure CS2 avec et sans Rago]].
