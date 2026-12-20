@@ -1,7 +1,7 @@
 ---
 type: module
 tags: [module, phase-A]
-maj: 2026-12-19
+maj: 2026-12-20
 statut: EN COURS
 ---
 # M2 Couche Proton
@@ -71,14 +71,16 @@ Tests (sur la Victus, sans root, dans `/tmp`, effacé ensuite) : `host/tests/tes
 - `lock` lancé sur la Victus : GE-Proton11-19 et Heroic v2.22.4 épinglés (PR #27).
 - `install --no-heroic` : un **4e défaut** est apparu, l'archive GE-Proton11-19 a pour dossier de tête `GE-Proton11-19-x86_64` (au lieu du nom de la version) et `install` la refusait. Corrigé (le dossier est accepté et installé sous le nom de la version ; une autre version est refusée), `test_proton_sysroot.sh` 75/75, PR #27. Relancé le 20/12 à 03:56 : Proton-GE dans `/usr/share/steam/compatibilitytools.d/GE-Proton11-19/` (outil Steam « GE-Proton11-19-x86_64 »). Heroic laissé de côté : son paquet tirerait ses dépendances des miroirs du jour.
 - `verify` : **29 OK, 0 échec**, 1 attention (`fossilize-replay` absent jusqu'au premier démarrage de Steam), 3 points « matériel ». Base M1 intacte (`setup_host_tuning.sh verify` = 0), `rago-profiled` et `rago-scx` actifs. Journaux : `~/rago-m2/install.log`, `~/rago-m2/install2.log`.
-- Reste : démarrer Steam une fois dans la session (connexion de Rago), le fermer, `host/setup_proton_layer.sh user`, installer un jeu, puis la mesure du 1 % low avec et sans Rago.
+- 20/12 : Steam connecté par Rago, CS2 installé avec la carte workshop CS2 FPS BENCHMARK DUST2. `host/setup_proton_layer.sh user` : « 1 jeu branché » (hook `rago-launch` dans les options de lancement de CS2), outil par défaut GE-Proton11-19 (avant : Proton de Valve).
+- **Premier jeu lancé par le hook (20/12)** : chaîne réelle `rago-profiled launch --exe cs2.sh -- gamemoderun mangohud … cs2`, profil M14 `counter-strike-2` appliqué. Mesure avec / sans Rago : **1 % low +3,8 %, 0,1 % low +12 %, images > 25 ms −26 %, FPS moyen identique** (3 passes par mode). Détail : [[Mesure CS2 avec et sans Rago]].
+- **gamemode n'agit presque pas** sur la Victus : `pkexec` refusé pour le gouverneur, ioprio sauté. Peut-être dû au lancement par SSH ; à revoir depuis le bureau.
 
 ## Pas encore testé — EN ATTENTE DE MATÉRIEL
 - La session gamescope démarrée (impossible sans GPU, voir plus haut), puis affichage plein écran, VRR, HDR, tearing en jeu et `--rt` sur un vrai écran / GPU.
 - mangoapp (HUD de la session) : absent du paquet mangohud d'Ubuntu 25.10, la session part alors sans HUD (MangoHud par jeu à la place).
-- Priorité d'E/S de gamemode : en chroot (noyau 6.18), gamemode l'a sautée (« ioprio was (0) but we expected (4) ») ; à regarder sur la vraie machine ([[Questions ouvertes]]).
-- FPS, 1 % low, saccades de compilation de shaders avec / sans pré-chauffage.
-- Un vrai jeu Proton (et un jeu EAC / BattlEye compatible Linux) lancé par Steam avec le hook.
+- Priorité d'E/S de gamemode : en chroot (noyau 6.18), gamemode l'a sautée (« ioprio was (0) but we expected (4) ») ; **revu sur la Victus le 20/12 : sautée aussi**, et le gouverneur refusé par polkit (lancement par SSH) ([[Questions ouvertes]]).
+- Saccades de compilation de shaders avec / sans pré-chauffage (FPS et 1 % low : mesurés le 20/12 sur CS2, [[Mesure CS2 avec et sans Rago]]).
+- Un vrai jeu **Proton** (et un jeu EAC / BattlEye compatible Linux) lancé par Steam avec le hook (CS2, natif Linux, l'a été le 20/12).
 - Vrai Steam démarré (il se télécharge au premier lancement) : formats `localconfig.vdf` / `config.vdf` réels, fossilize de Steam.
 - Proton-GE et Heroic : épinglés le 19/12 (GE-Proton11-19, Heroic v2.22.4).
 - Base Arch / base Rago : seulement Ubuntu 25.10 testé.

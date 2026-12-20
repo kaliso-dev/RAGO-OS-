@@ -1,12 +1,12 @@
 ---
 type: module
 tags: [module, phase-A]
-maj: 2026-12-19
+maj: 2026-12-20
 statut: EN COURS
 ---
 # M1 Tuning hôte
 
-> Phase A. Statut : **EN COURS** — code écrit et testé en conteneur et en VM qemu ; **installé sur la Victus le 18/12 à 23:59, version corrigée (PR #15) depuis le 19/12 à 01:53** (voir « Installation sur la Victus ») ; latence mesurée le 19/12 : **identique à M0** (ni gain ni perte) ; frame-times pas encore mesurés (pas de jeu sur la Victus). Retour à [[Projet]], carte [[Architecture]].
+> Phase A. Statut : **EN COURS** — code écrit et testé en conteneur et en VM qemu ; **installé sur la Victus le 18/12 à 23:59, version corrigée (PR #15) depuis le 19/12 à 01:53** (voir « Installation sur la Victus ») ; latence mesurée le 19/12 : **identique à M0** (ni gain ni perte) ; frame-times : CS2 mesuré le 20/12, mais **avec M1 dans les deux modes** (seul tuned était coupé), donc l'effet de M1 seul n'est pas mesuré ([[Mesure CS2 avec et sans Rago]]). Retour à [[Projet]], carte [[Architecture]].
 
 **Objectif.** Régler l'hôte Linux pour le jeu natif ([[Couche Proton]]), sans isolation de cœurs : le jeu natif utilise tous les cœurs et [[M0 Noyau scx_rago]] le route déjà.
 
