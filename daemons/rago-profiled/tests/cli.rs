@@ -634,11 +634,12 @@ fn sched_hint_bin() -> PathBuf {
     if let Some(p) = std::env::var_os("RAGO_SCHED_HINT_BIN") {
         return PathBuf::from(p);
     }
-    // target/<profil>/deps/cli-xxxx -> target/<profil>/rago-sched-hint
-    let exe = std::env::current_exe().unwrap();
-    let p = exe
-        .parent()
-        .unwrap()
+    // rago-sched-hint (autre paquet du workspace) est construit à côté de
+    // rago-profiled, dans target/<profil>/. On part donc du binaire testé, dont
+    // Cargo donne le chemin : l'ancien calcul (deux dossiers au-dessus du
+    // binaire de test, target/<profil>/deps/cli-xxxx) ne marche plus depuis
+    // Cargo 1.100, qui range les binaires de test ailleurs.
+    let p = Path::new(env!("CARGO_BIN_EXE_rago-profiled"))
         .parent()
         .unwrap()
         .join("rago-sched-hint");
