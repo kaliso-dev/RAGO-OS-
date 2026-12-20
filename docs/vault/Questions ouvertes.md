@@ -94,3 +94,5 @@ Retour à [[Projet]]. Règle : en cas de doute, ne jamais deviner — écrire la
 | Tests Rust de [[M14 Profils par jeu]] instables sur la Victus (2 passages sur 4 avec un échec, différent à chaque fois) : marges de temps à élargir ? | À VÉRIFIER ([[M14 Profils par jeu]]) |
 
 - **Mesure CS2 (20/12)** : +3,8 % de 1 % low avec Rago sur 3 passes par mode. Confirmer avec plus de passes, isoler scx_rago / M14 / tuned, et comparer à Arch nu ([[Mesure CS2 avec et sans Rago]]).
+- **Menu rapide au clavier dans la session Rago (20/12)** : Ctrl + 2 ne marche pas en jeu (limite de Steam). Ajouter à Rago un raccourci clavier direct (par gamescope ou un petit démon) ? La plupart des PC n'ont pas de manette.
+- **Portable hybride (20/12)** : un jeu sur la RTX 3060 et l'écran sur l'AMD → gamescope recopie chaque image (« drmModeAddFB2WithModifiers failed »). Coût à mesurer, à traiter avec [[M9 GPU]].

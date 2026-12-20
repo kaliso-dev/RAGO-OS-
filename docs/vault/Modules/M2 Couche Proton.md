@@ -75,12 +75,20 @@ Tests (sur la Victus, sans root, dans `/tmp`, effacé ensuite) : `host/tests/tes
 - **Premier jeu lancé par le hook (20/12)** : chaîne réelle `rago-profiled launch --exe cs2.sh -- gamemoderun mangohud … cs2`, profil M14 `counter-strike-2` appliqué. Mesure avec / sans Rago : **1 % low +3,8 %, 0,1 % low +12 %, images > 25 ms −26 %, FPS moyen identique** (3 passes par mode). Détail : [[Mesure CS2 avec et sans Rago]].
 - gamemode sur la Victus : `pkexec` refusé pour le gouverneur et ioprio sauté dans le journal, c'est **voulu** : la règle polkit de Rago (`40-rago-gamemode.rules`) refuse à gamemode le gouverneur, les cœurs, le GPU et les sysctl (laissés à M14, M0, M9, M1), et `gamemode.ini` met `renice=0` et `ioprio=0` (« ioprio was (0) but we expected (4) » : le jeu est déjà à la bonne priorité, rien à changer). gamemode ne garde que l'écran de veille bloqué et le signal « GameMode actif ». Vérifié le 20/12 au soir (règles et `/etc/gamemode.ini` de la Victus) : pas un effet du lancement par SSH, rien à corriger.
 
+- **Session « Rago OS (jeu plein écran) » testée le 20/12 au soir** (Rago à l'écran de connexion Plasma Login) : Steam Big Picture démarre en plein écran. gamescope prend le **GPU AMD** (RADV RENOIR) et l'écran interne eDP-1, avec `--adaptive-sync --hdr-enabled --immediate-flips --rt --mangoapp`. Pas d'erreur d'affichage, pas de « Pageflip timed out ». Steam reçoit bien `STEAM_GAMESCOPE_VRR/HDR/TEARING_SUPPORTED=1`. CS2 lancé dans la session : hook et profil M14 appliqués.
+  - HUD : `mangoapp.conf` reste à `no_display` tant que le joueur n'a pas choisi de niveau dans le menu rapide (« Show FPS in Corner »). Écrit à la main pour le test.
+  - Menu rapide : **Ctrl + 2 ne marche pas en jeu** (le jeu a le clavier, limite connue de Steam). Contournement : Maj + Tab, puis Ctrl + 2. Un raccourci clavier direct serait un plus pour Rago (idée, [[Questions ouvertes]]).
+  - Hors jeu, l'onglet Performances ne montre que « Show FPS in Corner » ; les réglages tearing / VRR / limite de FPS en jeu ne sont pas encore vus (Rago n'a pas pu ouvrir le menu en jeu).
+  - **Portable hybride** : un jeu rendu par la RTX 3060 (CS2) donne des « drmModeAddFB2WithModifiers failed » dans gamescope. L'image NVIDIA ne peut pas être affichée directement par l'AMD, gamescope la recopie (ça marche, coût à mesurer).
+- **Premier jeu Windows par Proton-GE (20/12, ~23:12)** : Muck (gratuit, version Windows forcée par `CompatToolMapping` dans `config.vdf`, Steam fermé), lancé dans la session Rago. Chaîne réelle : `rago-launch` → `rago-profiled launch --exe muck.exe` (profil `_fallback`, pas de profil Muck) → `gamemoderun` → `steam-launch-wrapper` → `SteamLinuxRuntime_4` → **GE-Proton11-19** → `Muck.exe`, préfixe `compatdata/1625450` créé. Muck tourne sur le GPU AMD.
+- Wi-Fi : la connexion de la box de Rago est enregistrée pour tout le système (`/etc/NetworkManager/system-connections/`) et marche dans la session Rago ; celle du cousin ne se connectait qu'après l'ouverture de KDE (sans doute mot de passe dans le portefeuille de l'utilisateur), à vérifier sur place.
+
 ## Pas encore testé — EN ATTENTE DE MATÉRIEL
-- La session gamescope démarrée (impossible sans GPU, voir plus haut), puis affichage plein écran, VRR, HDR, tearing en jeu et `--rt` sur un vrai écran / GPU.
+- VRR, HDR et tearing **en jeu** vus dans le menu rapide, et leur effet réel (la session démarre bien depuis le 20/12).
 - mangoapp (HUD de la session) : absent du paquet mangohud d'Ubuntu 25.10, la session part alors sans HUD (MangoHud par jeu à la place).
 - Priorité d'E/S de gamemode : en chroot (noyau 6.18), gamemode l'a sautée (« ioprio was (0) but we expected (4) ») ; **revu sur la Victus le 20/12 : sautée aussi, c'est voulu** (`ioprio=0` dans `gamemode.ini`, le jeu y est déjà) ; gouverneur refusé par la règle polkit de Rago, voulu aussi.
 - Saccades de compilation de shaders avec / sans pré-chauffage (FPS et 1 % low : mesurés le 20/12 sur CS2, [[Mesure CS2 avec et sans Rago]]).
-- Un vrai jeu **Proton** (et un jeu EAC / BattlEye compatible Linux) lancé par Steam avec le hook (CS2, natif Linux, l'a été le 20/12).
+- Un jeu EAC / BattlEye compatible Linux lancé par le hook (un jeu Proton, Muck, l'a été le 20/12).
 - Vrai Steam démarré (il se télécharge au premier lancement) : formats `localconfig.vdf` / `config.vdf` réels, fossilize de Steam.
 - Proton-GE et Heroic : épinglés le 19/12 (GE-Proton11-19, Heroic v2.22.4).
 - Base Arch / base Rago : seulement Ubuntu 25.10 testé.
