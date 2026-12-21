@@ -23,10 +23,12 @@
     ]
   },
   "capabilities": {
-    "doc": "Étape 2 (Remove-WindowsCapability, puis Remove-WindowsPackage pour les packs de langue : 2 bis). Fonctions à la demande. La doc Microsoft « Available Features on Demand » (2026-02-20) dit des FOD préinstallées : « Don't remove these FODs from the Windows image » (DirectX.Configuration.Database, Microsoft.Wallpapers.Extended, Browser.InternetExplorer, MathRecognizer, Microsoft.Windows.Notepad.System, OneCoreUAP.OneSync, OpenSSH.Client, Microsoft.Windows.PowerShell.ISE, Print.Management.Console, App.StepsRecorder, Print.Fax.Scan, WMIC, Microsoft.Windows.WordPad) : elles sont GARDÉES. Le Lecteur Windows Media hérité est gardé aussi (des jeux anciens s'en servent pour leurs vidéos). Retirées : celles qui ne sont pas dans cette liste et ne servent pas à un hôte de jeu (Assistance rapide, Hello visage, écriture manuscrite, OCR, reconnaissance vocale, Paint / Outil Capture / Visionneuse XPS quand l'édition les a en fonctions). Les langues : Language.Basic / Language.TextToSpeech de la langue principale de l'image sont gardés, ceux des autres langues retirés. Les polices (Language.Fonts.*) sont TOUJOURS gardées : sans elles, les noms de joueurs et le chat en japonais, chinois, coréen… s'affichent en carrés dans les launchers. Les packs de langue (paquets Microsoft-Windows-Client-LanguagePack-Package, médias multilingues) d'une autre langue que celle de l'image sont retirés de la même façon (Remove-WindowsPackage). Les pilotes Ethernet / Wi-Fi en fonctions (retirables d'après Microsoft) sont gardés : le matériel du joueur n'est pas connu à la construction.",
+    "doc": "Étape 2 (Remove-WindowsCapability, puis Remove-WindowsPackage pour les packs de langue : 2 bis). Fonctions à la demande. La doc Microsoft « Available Features on Demand » (2026-02-20) dit des FOD préinstallées : « Don't remove these FODs from the Windows image » (DirectX.Configuration.Database, Microsoft.Wallpapers.Extended, Browser.InternetExplorer, MathRecognizer, Microsoft.Windows.Notepad.System, OneCoreUAP.OneSync, OpenSSH.Client, Microsoft.Windows.PowerShell.ISE, Print.Management.Console, App.StepsRecorder, Print.Fax.Scan, WMIC, Microsoft.Windows.WordPad) : elles sont GARDÉES. Le Lecteur Windows Media hérité est gardé aussi (des jeux anciens s'en servent pour leurs vidéos). Retirées : celles qui ne sont pas dans cette liste et ne servent pas à un hôte de jeu (Microsoft Defender for Endpoint `Microsoft.Windows.Sense.Client` : outil d'entreprise, inactif sans inscription de l'entreprise, retiré avec l'accord de Rago le 21/12 ; Defender lui-même reste intouchable ; voix de synthèse `Language.TextToSpeech` de toutes les langues, y compris la principale : lecteur d'écran et lecture vocale, pas utilisés par un hôte de jeu, retirées le 21/12 ; Assistance rapide, Hello visage, écriture manuscrite, OCR, reconnaissance vocale, Paint / Outil Capture / Visionneuse XPS quand l'édition les a en fonctions). Les langues : Language.Basic de la langue principale de l'image est gardé, celui des autres langues retiré. Les polices (Language.Fonts.*) sont TOUJOURS gardées : sans elles, les noms de joueurs et le chat en japonais, chinois, coréen… s'affichent en carrés dans les launchers. Les packs de langue (paquets Microsoft-Windows-Client-LanguagePack-Package, médias multilingues) d'une autre langue que celle de l'image sont retirés de la même façon (Remove-WindowsPackage). Les pilotes Ethernet / Wi-Fi en fonctions (retirables d'après Microsoft) sont gardés : le matériel du joueur n'est pas connu à la construction.",
     "remove": [
       "App.Support.QuickAssist~*",
       "Hello.Face.*",
+      "Language.TextToSpeech~*",
+      "Microsoft.Windows.Sense.Client*",
       "Language.Handwriting~*",
       "Language.OCR~*",
       "Language.Speech~*",
@@ -49,7 +51,6 @@
       "Microsoft.Windows.Ethernet.Client*",
       "Microsoft.Windows.Notepad*",
       "Microsoft.Windows.PowerShell.ISE~*",
-      "Microsoft.Windows.Sense.Client*",
       "Microsoft.Windows.Wifi.Client*",
       "Microsoft.Windows.WordPad~*",
       "NetFX3~*",
@@ -146,7 +147,7 @@
     ]
   },
   "services": {
-    "doc": "Étape 5. Start=4 (désactivé) dans la ruche SYSTEM hors ligne. Seulement le bruit / l'interface. La liste never_touch est vérifiée par le script : il refuse de démarrer si un service protégé est dans disable. Les services anti-triche (Vanguard vgc/vgk, EasyAntiCheat, BattlEye) n'existent pas encore dans l'image (installés avec le jeu) : leur type de démarrage reste celui que pose leur installateur. Windows Update (décision du 14/11) : wuauserv coupé + stratégie NoAutoUpdate, mais l'orchestrateur (UsoSvc) et le réparateur (WaaSMedicSvc) GARDÉS comme le conseille le guide Microsoft des services d'IoT Enterprise (ils sont dans never_touch) ; rago-boot.ps1 recoupe wuauserv au démarrage si le réparateur l'a rallumé, et rago-report.ps1 rapporte l'état réel. Le service des rapports d'erreurs (WerSvc) n'est plus coupé : le guide Microsoft des services d'IoT Enterprise dit de ne pas le couper ; l'envoi des rapports est coupé par la stratégie Windows Error Reporting\\Disabled.",
+    "doc": "Étape 5. Start=4 (désactivé) dans la ruche SYSTEM hors ligne. Seulement le bruit / l'interface. La liste never_touch est vérifiée par le script : il refuse de démarrer si un service protégé est dans disable. Les services anti-triche (Vanguard vgc/vgk, EasyAntiCheat, BattlEye) n'existent pas encore dans l'image (installés avec le jeu) : leur type de démarrage reste celui que pose leur installateur. Windows Update (décision du 14/11) : wuauserv coupé + stratégie NoAutoUpdate, mais l'orchestrateur (UsoSvc) et le réparateur (WaaSMedicSvc) GARDÉS comme le conseille le guide Microsoft des services d'IoT Enterprise (ils sont dans never_touch) ; rago-boot.ps1 recoupe wuauserv au démarrage si le réparateur l'a rallumé, et rago-report.ps1 rapporte l'état réel. Le service des rapports d'erreurs (WerSvc) n'est plus coupé : le guide Microsoft des services d'IoT Enterprise dit de ne pas le couper ; l'envoi des rapports est coupé par la stratégie Windows Error Reporting\\Disabled. Ajoutés à never_touch le 21/12 (liste des indispensables du vault) : installateurs (Appinfo pour l'élévation UAC, msiserver), entrées (GameInputSvc, DeviceInstall, DsmSvc), connexion Xbox Live des jeux Microsoft (XblAuthManager, XblGameSave, XboxNetApiSvc, wlidsvc), saisie et affichage des pages de connexion des clients (TextInputManagementService, CoreMessagingRegistrar, FontCache, Themes), réseau (WinHttpAutoProxySvc, Wcmsvc), base des apps modernes et de WebView2 (StateRepository, AppXSvc, camsvc, EventSystem, SENS, BrokerInfrastructure, TimeBrokerSvc, SystemEventsBroker, UserManager). Sense (Defender for Endpoint) n'y est plus : sa fonction est retirée (accord de Rago, 21/12).",
     "disable": [
       {
         "name": "WSearch",
@@ -215,7 +216,6 @@
       "WdFilter",
       "WdBoot",
       "WdNisDrv",
-      "Sense",
       "SecurityHealthService",
       "wscsvc",
       "mpssvc",
@@ -270,7 +270,31 @@
       "BEService",
       "BEDaisy",
       "UsoSvc",
-      "WaaSMedicSvc"
+      "WaaSMedicSvc",
+      "Appinfo",
+      "msiserver",
+      "GameInputSvc",
+      "DeviceInstall",
+      "DsmSvc",
+      "XblAuthManager",
+      "XblGameSave",
+      "XboxNetApiSvc",
+      "wlidsvc",
+      "TextInputManagementService",
+      "CoreMessagingRegistrar",
+      "FontCache",
+      "Themes",
+      "WinHttpAutoProxySvc",
+      "Wcmsvc",
+      "StateRepository",
+      "AppXSvc",
+      "camsvc",
+      "EventSystem",
+      "SENS",
+      "BrokerInfrastructure",
+      "TimeBrokerSvc",
+      "SystemEventsBroker",
+      "UserManager"
     ]
   },
   "registry": {

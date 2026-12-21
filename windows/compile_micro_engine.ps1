@@ -341,6 +341,35 @@ function Remove-RagoPath {
     }
 }
 
+function Enable-RagoPrivilege {
+    # icacls /setowner ne force pas le changement de propriétaire (doc Microsoft) :
+    # sans SeRestorePrivilege actif, les fichiers de TrustedInstaller (WinSxS\Backup)
+    # restaient « Accès refusé » (construction du 21/12). Les privilèges activés ici
+    # passent aux processus enfants (icacls).
+    if (-not ('RagoPriv' -as [type])) {
+        Add-Type -TypeDefinition @"
+using System; using System.Runtime.InteropServices;
+public static class RagoPriv {
+    [StructLayout(LayoutKind.Sequential, Pack = 1)] struct TP { public int Count; public long Luid; public int Attr; }
+    [DllImport("advapi32.dll", SetLastError = true)] static extern bool OpenProcessToken(IntPtr h, int acc, out IntPtr tok);
+    [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern bool LookupPrivilegeValue(string sys, string name, out long luid);
+    [DllImport("advapi32.dll", SetLastError = true)] static extern bool AdjustTokenPrivileges(IntPtr tok, bool all, ref TP st, int len, IntPtr prev, IntPtr rl);
+    [DllImport("kernel32.dll")] static extern IntPtr GetCurrentProcess();
+    public static bool Enable(string name) {
+        IntPtr tok; if (!OpenProcessToken(GetCurrentProcess(), 0x28, out tok)) return false;
+        TP tp = new TP(); tp.Count = 1; tp.Attr = 2;
+        if (!LookupPrivilegeValue(null, name, out tp.Luid)) return false;
+        if (!AdjustTokenPrivileges(tok, false, ref tp, 0, IntPtr.Zero, IntPtr.Zero)) return false;
+        return Marshal.GetLastWin32Error() == 0;
+    }
+}
+"@
+    }
+    foreach ($p in @('SeTakeOwnershipPrivilege', 'SeRestorePrivilege', 'SeBackupPrivilege')) {
+        if (-not [RagoPriv]::Enable($p)) { Warn ('privilège {0} non activé' -f $p) }
+    }
+}
+
 function Get-RagoFolderBytes {
     param([string]$Path)
     if (-not (Test-Path -LiteralPath $Path)) { return 0 }
@@ -729,6 +758,7 @@ try {
         }
     }
     Say 'étape 8 : sauvegardes, caches, journaux, WinRE'
+    Enable-RagoPrivilege
     $st = [ordered]@{ removed = @(); failed = @(); bytes = 0 }
     foreach ($rel in @($plan.files_remove.paths)) {
         $full = Join-Path $Mount $rel
