@@ -131,6 +131,16 @@ Step 'pagefile' {
     return ('{0} : {1} Mio fixe (au prochain démarrage)' -f $name, $mb)
 }
 
+# 4 bis. stockage réservé coupé (Windows Update coupé au runtime ; ShippedWithReserves=0 posé
+# à la construction ; ici pour une image qui l'aurait déjà créé). Sans effet si une
+# opération de maintenance est en attente : rago-report.ps1 rapporte l'état réel.
+Step 'stockage_reserve' {
+    $dism = Join-Path $sys32 'dism.exe'
+    $out = (& $dism /English /Online /Set-ReservedStorageState /State:Disabled 2>&1 | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0) { throw ('dism /Set-ReservedStorageState : code {0} : {1}' -f $LASTEXITCODE, ($out -split "`n" | Select-Object -Last 1)) }
+    return 'stockage réservé coupé'
+}
+
 # 5. démarrage de Windows ---------------------------------------------------------------------------
 Step 'bcd' {
     $bcd = Join-Path $sys32 'bcdedit.exe'

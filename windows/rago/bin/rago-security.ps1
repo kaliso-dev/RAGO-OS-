@@ -295,7 +295,7 @@ if ($needReboot) {
     if ($state.reboot_for -eq $desired -and $state.reboot_at) {
         try { $recent = ((Get-Date).ToUniversalTime() - [datetime]::Parse($state.reboot_at).ToUniversalTime()).TotalMinutes -lt $LoopGuardMinutes } catch { $recent = $false }
     }
-    if ($NoReboot) { $reboot = 'pending_next_boot' }
+    if ($NoReboot -or (Test-RagoWindowsSetupInProgress)) { $reboot = 'pending_next_boot' }
     elseif ($recent) {
         $reboot = 'loop_guard'
         $errors += ('déjà redémarré pour {0} il y a moins de {1} min : pas de nouvelle boucle' -f $desired, $LoopGuardMinutes)
@@ -310,7 +310,7 @@ if ($reboot -eq 'started') {
     Save-RagoSecurityState $state
 }
 
-$status = [ordered]@{
+$statusDoc = [ordered]@{
     schema = 1
     kind = 'rago-windows-security-status'
     boot_id = $bootId
@@ -327,7 +327,7 @@ $status = [ordered]@{
     vanguard_on_demand_prereqs = (Get-RagoVanguardPrereqs $running $ver)
     errors = $errors
 }
-Write-RagoSecurityStatus $status $req.root
+Write-RagoSecurityStatus $statusDoc $req.root
 Write-RagoLog ('état : configuré {0}, effectif {1}, redémarrage {2}' -f $state.configured, $effective, $reboot)
 
 if ($reboot -eq 'started') {

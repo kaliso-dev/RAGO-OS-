@@ -48,6 +48,7 @@ Import-Module (Join-Path $PSScriptRoot 'RagoComm.psm1') -Force
 Set-RagoLogName 'boot'
 
 function Set-RagoAutoLogon {
+    if (Test-RagoWindowsSetupInProgress) { return }
     $info = $null
     try { $info = Read-RagoJson (Join-Path (Get-RagoRootDir) 'micro-engine.json') } catch { $info = $null }
     $user = 'RagoPlayer'
@@ -69,15 +70,18 @@ function Set-RagoAutoLogon {
 }
 
 function Set-RagoShell {
+    if (Test-RagoWindowsSetupInProgress) { Write-RagoLog 'OOBE en cours : shell Rago posé après la 1re ouverture de session'; return $false }
     $info = $null
     try { $info = Read-RagoJson (Join-Path (Get-RagoRootDir) 'micro-engine.json') } catch { $info = $null }
-    if ($null -eq $info -or -not ($info.PSObject.Properties.Name -contains 'shell') -or -not $info.shell) { return }
+    if ($null -eq $info -or -not ($info.PSObject.Properties.Name -contains 'shell') -or -not $info.shell) { return $false }
     $wl = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
     $cur = Get-ItemProperty -LiteralPath $wl -Name Shell -ErrorAction SilentlyContinue
     if ($null -eq $cur -or [string]$cur.Shell -ne [string]$info.shell) {
         New-ItemProperty -LiteralPath $wl -Name Shell -PropertyType String -Value ([string]$info.shell) -Force | Out-Null
         Write-RagoLog 'Winlogon\Shell reposé (shell Rago, pas explorer.exe)'
+        return $true
     }
+    return $false
 }
 
 # Pas de mise à jour en ligne au runtime (décision du 14/11) : wuauserv coupé +
@@ -134,9 +138,33 @@ function Set-RagoNoOnlineUpdate {
     }
 }
 
+$inSetup = Test-RagoWindowsSetupInProgress
+# Tâche lancée au démarrage ET à l'ouverture de session : une seule fois par démarrage,
+# sauf la 1re ouverture de session après l'OOBE (shell à poser).
+$runMark = Join-Path (Get-RagoDataDir) 'boot-run.json'
+$prev = $null
+try { $prev = Read-RagoJson $runMark } catch { $prev = $null }
+$doneThisBoot = ($null -ne $prev) -and ($prev.PSObject.Properties.Name -contains 'boot_id') -and ($prev.boot_id -eq (Get-RagoBootId))
+
 try { Set-RagoAutoLogon } catch { Write-RagoLog ('ouverture automatique : ' + $_.Exception.Message) 'ERROR' }
-try { Set-RagoShell } catch { Write-RagoLog ('shell : ' + $_.Exception.Message) 'ERROR' }
+$shellChanged = $false
+try { $shellChanged = [bool](Set-RagoShell) } catch { Write-RagoLog ('shell : ' + $_.Exception.Message) 'ERROR' }
 try { Set-RagoNoOnlineUpdate } catch { Write-RagoLog ('Windows Update : ' + $_.Exception.Message) 'ERROR' }
+if (-not $SettingsOnly) {
+    if ($inSetup) {
+        Write-RagoLog 'installation de Windows en cours (OOBE) : session, shell, sécurité et rapport reportés après la 1re ouverture de session'
+        exit 0
+    }
+    # 1re ouverture de session après l'OOBE : faite avec explorer.exe (shell pas encore posé).
+    # Shell Rago maintenant posé : redémarrage pour ouvrir la session dessus, sans bureau.
+    if ($shellChanged -and @(Get-Process -Name explorer -ErrorAction SilentlyContinue).Count -gt 0) {
+        Write-RagoLog '1re ouverture de session faite avec explorer.exe : redémarrage sur le shell Rago'
+        & "$env:SystemRoot\System32\shutdown.exe" /r /t 0 /d p:4:1
+        exit 0
+    }
+    if ($doneThisBoot) { exit 0 }
+    Write-RagoJson -Path $runMark -InputObject ([ordered]@{ boot_id = (Get-RagoBootId); at = (Get-RagoUtcNow) })
+}
 
 # Bibliothèque partagée (M7) : C:\Rago\agent\ (absent d'une image construite sans lui).
 $agent = Join-Path (Get-RagoRootDir) 'agent\rago-agent.ps1'

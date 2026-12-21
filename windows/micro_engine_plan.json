@@ -486,6 +486,14 @@
       },
       {
         "hive": "SOFTWARE",
+        "path": "Microsoft\\Windows\\CurrentVersion\\ReserveManager",
+        "name": "ShippedWithReserves",
+        "type": "DWord",
+        "value": 0,
+        "why": "pas de stockage réservé (méthode Microsoft pour les images, avant le 1er démarrage) : au 1er démarrage réel du 21/12, 6,9 Go de C: étaient réservés pour Windows Update, coupé au runtime (correctifs intégrés à la reconstruction)"
+      },
+      {
+        "hive": "SOFTWARE",
         "path": "Policies\\Microsoft\\PassportForWork",
         "name": "Enabled",
         "type": "DWord",

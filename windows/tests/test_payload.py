@@ -16,6 +16,7 @@ Ce qui n'est PAS vérifié ici : l'exécution réelle (DISM, Setup, démarrage),
 qui demande Windows et la machine.
 """
 import glob
+import json
 import os
 import re
 import shutil
@@ -405,6 +406,34 @@ class PayloadAcl(unittest.TestCase):
 
     def test_macos_metadata_removed(self):
         self.assertIn("'._*'", self.comp)
+
+
+class FirstBootReal2112(unittest.TestCase):
+    """Défauts vus au 1er démarrage réel (VM, 21/12)."""
+
+    def test_boot_waits_for_oobe(self):
+        b = read(os.path.join(WIN, "rago", "bin", "rago-boot.ps1"))
+        self.assertIn("Test-RagoWindowsSetupInProgress", b)
+        self.assertIn("installation de Windows en cours (OOBE)", b)
+        self.assertIn("Test-RagoWindowsSetupInProgress", read(os.path.join(WIN, "rago", "bin", "RagoComm.psm1")))
+        self.assertIn("<LogonTrigger>", read(os.path.join(WIN, "rago", "tasks", "rago-boot.xml")))
+
+    def test_security_status_variable_not_the_switch(self):
+        s = read(os.path.join(WIN, "rago", "bin", "rago-security.ps1"))
+        self.assertIn("[switch]$Status", s)
+        self.assertNotRegex(s, r"(?im)^\$status\s*=")
+        self.assertIn("Test-RagoWindowsSetupInProgress", s)
+
+    def test_reserved_storage_off(self):
+        e = [x for x in plan_json()["registry"]["set"] if x["name"] == "ShippedWithReserves"]
+        self.assertEqual(len(e), 1)
+        self.assertEqual(e[0]["value"], 0)
+        self.assertEqual(e[0]["hive"], "SOFTWARE")
+        self.assertIn("Set-ReservedStorageState", read(os.path.join(WIN, "rago", "setup", "firstboot.ps1")))
+
+
+def plan_json():
+    return json.loads(read(os.path.join(WIN, "micro_engine_plan.json")))
 
 
 if __name__ == "__main__":

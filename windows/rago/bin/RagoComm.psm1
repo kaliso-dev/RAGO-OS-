@@ -123,6 +123,20 @@ function Get-RagoCommRoot {
 # CompactOS en place ? Taille sur le disque (GetCompressedFileSizeW, qui compte la
 # compression WOF de CompactOS) de fichiers système contre leur taille réelle.
 # $true / $false, ou $null si la mesure est impossible.
+# Installation de Windows en cours (passe specialize ou OOBE) : HKLM\SYSTEM\Setup.
+# Pendant l'OOBE, ne toucher ni à Winlogon (Shell, ouverture de session) ni au
+# démarrage : 1er démarrage réel du 21/12, le shell Rago posé pendant l'OOBE
+# empêchait la 1re ouverture de session, le moniteur de l'OOBE redémarrait
+# Windows au bout de 2 min (« Pourquoi mon PC a-t-il redémarré ? »).
+function Test-RagoWindowsSetupInProgress {
+    $s = Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\Setup' -ErrorAction SilentlyContinue
+    if ($null -eq $s) { return $false }
+    foreach ($n in @('OOBEInProgress', 'SystemSetupInProgress')) {
+        if (($s.PSObject.Properties.Name -contains $n) -and ([int]$s.$n -ne 0)) { return $true }
+    }
+    return $false
+}
+
 function Test-RagoCompactOS {
     if (-not ('Rago.NativeFile' -as [type])) {
         Add-Type -Namespace Rago -Name NativeFile -MemberDefinition @'
@@ -152,4 +166,4 @@ function Test-RagoSecurityValue {
 }
 
 Export-ModuleMember -Function Get-RagoDataDir, Get-RagoRootDir, Set-RagoLogName, Write-RagoLog, Get-RagoUtcNow,
-    Get-RagoBootId, ConvertTo-RagoJson, Write-RagoJson, Read-RagoJson, Get-RagoCommRoot, Test-RagoCompactOS, Test-RagoSecurityValue
+    Get-RagoBootId, ConvertTo-RagoJson, Write-RagoJson, Read-RagoJson, Get-RagoCommRoot, Test-RagoCompactOS, Test-RagoSecurityValue, Test-RagoWindowsSetupInProgress
