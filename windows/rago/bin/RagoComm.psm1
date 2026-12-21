@@ -131,9 +131,13 @@ function Get-RagoCommRoot {
 function Test-RagoWindowsSetupInProgress {
     $s = Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\Setup' -ErrorAction SilentlyContinue
     if ($null -eq $s) { return $false }
-    foreach ($n in @('OOBEInProgress', 'SystemSetupInProgress')) {
+    foreach ($n in @('OOBEInProgress', 'SystemSetupInProgress', 'SetupType')) {
         if (($s.PSObject.Properties.Name -contains $n) -and ([int]$s.$n -ne 0)) { return $true }
     }
+    # SetupComplete.cmd tourne avec OOBEInProgress et SystemSetupInProgress à 0, l'OOBE pas
+    # encore faite (6e démarrage réel, 21/12) : SetupType et CmdLine ne reviennent à 0 / vide
+    # qu'à la fin complète de l'installation.
+    if (($s.PSObject.Properties.Name -contains 'CmdLine') -and [string]$s.CmdLine) { return $true }
     return $false
 }
 

@@ -415,7 +415,11 @@ class FirstBootReal2112(unittest.TestCase):
         b = read(os.path.join(WIN, "rago", "bin", "rago-boot.ps1"))
         self.assertIn("Test-RagoWindowsSetupInProgress", b)
         self.assertIn("installation de Windows en cours (OOBE)", b)
-        self.assertIn("Test-RagoWindowsSetupInProgress", read(os.path.join(WIN, "rago", "bin", "RagoComm.psm1")))
+        comm = read(os.path.join(WIN, "rago", "bin", "RagoComm.psm1"))
+        self.assertIn("Test-RagoWindowsSetupInProgress", comm)
+        # SetupComplete.cmd tourne avec OOBEInProgress = 0 : SetupType et CmdLine comptent aussi.
+        self.assertIn("'SetupType'", comm)
+        self.assertIn("CmdLine", comm)
         self.assertIn("<LogonTrigger>", read(os.path.join(WIN, "rago", "tasks", "rago-boot.xml")))
 
     def test_security_status_variable_not_the_switch(self):
