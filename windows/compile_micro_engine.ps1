@@ -616,8 +616,18 @@ try {
         $cur = Get-RagoOfflineValue 'RAGO_SYSTEM\Select' 'Current'
         if ($null -eq $cur) { throw 'ruche SYSTEM : Select\Current absent' }
         $cs = 'ControlSet{0:D3}' -f [int]$cur
-        $st = [ordered]@{ control_set = $cs; services = @(); set = 0; deleted = @(); security_floor = $null }
+        $st = [ordered]@{ control_set = $cs; services = @(); set = 0; deleted = @(); security_floor = $null; protected_disabled_at_source = @() }
+        # Start des services protégés AVANT toute écriture : certains sont désactivés d'origine par
+        # Microsoft (ex. hvcrash, build 26300). Seul un changement fait par ce script est refusé.
+        $protectedBefore = @{}
+        foreach ($n in $protected) {
+            if ($n -like '*[*?]*') { continue }
+            $protectedBefore[$n] = Get-RagoOfflineValue ('RAGO_SYSTEM\{0}\Services\{1}' -f $cs, $n) 'Start'
+            if ($null -ne $protectedBefore[$n] -and [int]$protectedBefore[$n] -eq 4) { $st.protected_disabled_at_source += $n }
+        }
+        if ($st.protected_disabled_at_source.Count -gt 0) { Warn ('services protégés déjà désactivés dans l''image Microsoft (laissés tels quels) : {0}' -f ($st.protected_disabled_at_source -join ', ')) }
         foreach ($s in @($plan.services.disable)) {
+            if (Test-Like $s.name $protected) { throw ('plan refusé : le service {0} est protégé (never_touch)' -f $s.name) }
             $k = 'RAGO_SYSTEM\{0}\Services\{1}' -f $cs, $s.name
             $before = Get-RagoOfflineValue $k 'Start'
             if ($null -eq $before) { $st.services += ('{0} : absent' -f $s.name); continue }
@@ -631,7 +641,7 @@ try {
         foreach ($e in @($plan.registry.delete)) {
             if (Remove-RagoOfflineValue (Get-RagoHiveKey $e.hive $e.path $cs) $e.name) { $st.deleted += ('{0}\{1}' -f $e.path, $e.name) }
         }
-        # Relecture : la base de sécurité doit être là, les services protégés pas coupés.
+        # Relecture : la base de sécurité doit être là, les services protégés inchangés par ce script.
         $bad = @()
         foreach ($b in $baselineWanted) {
             $v = Get-RagoOfflineValue (Get-RagoHiveKey 'SYSTEM' $b.path $cs) $b.name
@@ -640,7 +650,8 @@ try {
         foreach ($n in $protected) {
             if ($n -like '*[*?]*') { continue }
             $v = Get-RagoOfflineValue ('RAGO_SYSTEM\{0}\Services\{1}' -f $cs, $n) 'Start'
-            if ($null -ne $v -and [int]$v -eq 4) { $bad += ('service protégé {0} désactivé dans l''image source' -f $n) }
+            $was = $protectedBefore[$n]
+            if ("$v" -ne "$was") { $bad += ('service protégé {0} modifié par la construction (Start {1} -> {2})' -f $n, $was, $v) }
         }
         if ($bad.Count -gt 0) { throw ('base de sécurité incorrecte, image refusée : ' + ($bad -join ' ; ')) }
         $st.security_floor = 'VBS + HVCI configurés, liste de blocage des pilotes active, services de sécurité non coupés'

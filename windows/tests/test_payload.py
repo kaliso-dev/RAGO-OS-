@@ -337,6 +337,36 @@ class Decisions1411(unittest.TestCase):
         self.assertIn("if (-not $UpdatePath -and -not $PlanOnly) {", comp)
 
 
+class NeverTouchCheck(unittest.TestCase):
+    """Contrôle des services protégés (construction du 21/12 : hvcrash a Start = 4 d'origine dans l'image Microsoft 26300)."""
+
+    def setUp(self):
+        comp = read(os.path.join(WIN, "compile_micro_engine.ps1"))
+        self.step5 = comp[comp.index("Say 'étape 5"):comp.index("Dismount-RagoHives", comp.index("Say 'étape 5"))]
+
+    def test_start_read_before_any_write(self):
+        s = self.step5
+        # Relevé du Start d'origine avant la coupure des services et les écritures du registre.
+        self.assertIn("$protectedBefore[$n] = Get-RagoOfflineValue", s)
+        self.assertLess(s.index("$protectedBefore[$n] = Get-RagoOfflineValue"), s.index("Set-RagoOfflineValue $k 'Start' 'DWord' 4"))
+        self.assertLess(s.index("$protectedBefore[$n] = Get-RagoOfflineValue"), s.index("foreach ($e in @($plan.registry.set))"))
+
+    def test_refuses_only_a_change_made_by_the_build(self):
+        s = self.step5
+        self.assertIn('if ("$v" -ne "$was")', s)
+        self.assertNotIn("désactivé dans l''image source", s)
+
+    def test_disabled_at_source_reported(self):
+        s = self.step5
+        self.assertIn("protected_disabled_at_source", s)
+        self.assertIn("$st.protected_disabled_at_source += $n", s)
+
+    def test_plan_with_protected_service_still_refused(self):
+        comp = read(os.path.join(WIN, "compile_micro_engine.ps1"))
+        # Au chargement du plan, et encore juste avant de couper un service.
+        self.assertGreaterEqual(comp.count("if (Test-Like $s.name $protected) { throw ('plan refusé : le service {0} est protégé (never_touch)'"), 2)
+
+
 class NoSecrets(unittest.TestCase):
     def test_no_product_key_or_password(self):
         key = re.compile(r"\b[A-Z0-9]{5}(?:-[A-Z0-9]{5}){4}\b")
