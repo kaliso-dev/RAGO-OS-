@@ -1,12 +1,12 @@
 ---
 type: module
 tags: [module, phase-B]
-maj: 2026-12-18
+maj: 2026-12-21
 statut: EN COURS
 ---
 # M5 Micro-Windows
 
-> Phase B. Statut : **EN COURS** — code écrit le 14/11/2026. **Jamais testé sur matériel. Jamais exécuté (scripts Windows, conteneur Linux) ; ablation réelle + boot + jeu réel + taille finale en attente de l'ISO et de la machine de Sofiene.** Testés : le côté Linux (hook, RAGO-COMM : conteneur + VM qemu sur deux noyaux) et la lecture statique des fichiers Windows. **Fusionné dans `main` le 14/11 (PR #8, branche `claude/project-thread-pq1zgv`)** ; ses choix techniques restent à valider ([[Décisions]]). Toujours pas exécuté côté Windows au 18/12 (la machine de test, la VictusHP, n'a servi qu'à [[M0 Noyau scx_rago]]). Retour à [[Projet]], carte [[Architecture]].
+> Phase B. Statut : **EN COURS** — code écrit le 14/11/2026. **Jamais testé sur matériel. Jamais exécuté (scripts Windows, conteneur Linux) ; ablation réelle + boot + jeu réel + taille finale en attente de l'ISO et de la machine de Sofiene.** Testés : le côté Linux (hook, RAGO-COMM : conteneur + VM qemu sur deux noyaux) et la lecture statique des fichiers Windows. **Fusionné dans `main` le 14/11 (PR #8, branche `claude/project-thread-pq1zgv`)** ; ses choix techniques restent à valider ([[Décisions]]). Toujours pas exécuté côté Windows au 18/12 (la machine de test, la VictusHP, n'a servi qu'à [[M0 Noyau scx_rago]]). **Premier passage réel le 21/12 (vers 00:35-00:55) : `compile_micro_engine.ps1 -PlanOnly` exécuté sur un vrai Windows 11, dans une VM qemu sur l'Arch de la Victus, 0 erreur** (section « Premier passage réel (21/12) »). La vraie construction, l'installation sur le SSD, le premier démarrage et un jeu réel restent à faire. Retour à [[Projet]], carte [[Architecture]].
 
 **Objectif.** Windows réduit à un moteur de jeu invisible (pas de bureau, pas d'écran de connexion), aligné sur l'anti-triche moderne : la sécurité exigée reste active, son état réel est mesuré et renvoyé à Linux. Aucune dissimulation. BYOL strict : Rago ne distribue jamais Windows, les scripts refusent de tourner sans l'ISO du joueur. Voir [[Micro-Windows]], [[Vanguard On-Demand]].
 
@@ -89,8 +89,112 @@ Partition FAT32 de 64 Mio, type GPT « Microsoft basic data », étiquette `RAGO
 - `test_payload.py` : **23/23** avec l'analyseur PowerShell tree-sitter (sans lui : 22 + 1 sauté) — syntaxe des `.ps1` / `.psm1`, règles de Windows PowerShell 5.1 (BOM, pas de syntaxe PowerShell 7, StrictMode, identifiants bcdedit entre guillemets, `ConvertTo-Json -Depth`, JSON sans BOM), tâche XML, `SetupComplete.cmd` (ASCII, CRLF), renvois entre fichiers (scripts et paramètres appelés, clés de `micro-engine.json`), contrat du hook identique des deux côtés, décisions du 14/11 (hibernation coupée par défaut dans la construction et au premier démarrage ; garde de Windows Update par `Set-Service`, arrêt borné, fichier toujours écrit, seul `wuauserv` touché ; rapport ; avertissement sans `-UpdatePath` ; mise à jour de .NET après .NET 3.5), aucun secret.
 - **Pas testé** : rien côté Windows n'a tourné (PowerShell n'a pas pu être installé dans le conteneur) ; pas de passage PSScriptAnalyzer / `pwsh` ; autounattend.xml non validé par Windows SIM ; DISM, Setup, premier démarrage, profils, rapport, jeu réel, tailles.
 
+## Premier passage réel (21/12)
+Sur l'accord de Rago du 20/12 (« oui ça me vas pour la vm vu que y a pas d'autre solution ce ssd est entièrement dédié à rago os », [[Décisions]]).
+- **Où** : VM qemu/KVM jetable sur l'Arch de la VictusHP, tout dans `~/m5/` de l'utilisateur `rago`, sans sudo pour la VM. Paquets ajoutés sur la Victus (sudo tapé par Rago) : `qemu-base` 11.1.4-1, `edk2-ovmf` 202611-1, `swtpm` 0.10.2-2 ; `rago` ajouté au groupe `kvm`. `mtools` 4.0.50 (paquet Arch signé, signature vérifiée) seulement décompressé dans `~/m5/tools` (pas installé). Jamais `nvme0n1`, jamais `sda1` / `sda2` en brut.
+- **VM** : `q35,smm=on`, KVM, `-cpu host`, 6 vCPU, 8 Go, OVMF `OVMF_CODE.secboot.4m.fd` + copie de `OVMF_VARS.4m.fd` (sans clés enregistrées : Secure Boot pas actif dans la VM), TPM 2.0 par `swtpm`, disque `build.qcow2` 100 Go creux en SATA (AHCI), ISO en CD, pas de réseau (`-nic none`), écran par VNC local et captures (`screendump`) toutes les 5 min.
+- **Entrée / sortie** : pas de xorriso sur la Victus, donc pas de 2e CD : une image FAT `in.img` branchée en clé USB (Windows Setup y lit `autounattend.xml`) avec `run-plan.ps1` et le dossier `windows/` du dépôt ; sortie sur une image FAT32 de 2 Go `out.img` relue par mtools. Scripts de la VM : `~/m5/vm/` (`start-vm.sh`, `autounattend.xml` propre à la VM de construction, pas celui de M5 : fr-FR, clé générique d'installation Pro sans activation, compte local `build`, ouverture de session automatique, UAC coupé, contournements LabConfig ; `run-plan.ps1` ; `watch.sh`).
+- **Source** : `Windows11_Client_x64_fr-fr_26300_9457.iso` (ISO Microsoft téléchargée par Rago, 9 062 821 888 octets, SHA-256 `aa515279f02fb2b425eff341f0a1f158d61288c72cca5f9d87b79b5a23f7f918`, identique sur le Mac et la Victus), 11 éditions, fr-FR seulement. Code : dépôt de la Victus sur `main` `868aea1` (dossier `windows/` identique à `origin/main`).
+- **Résultat** (`m5-plan-report.json`) : index 6 « Windows 11 Professionnel » (Professional), 10.0.26300.9457, build 26300 (≥ 26200, minimum de Vanguard On-Demand). Index exporté : 7 251,6 Mio. **0 erreur, 1 avertissement** : DISM du Windows de la VM (build 26100) plus ancien que l'image (26300).
+  - Appx : 47 au départ, **39 retirés**, 8 gardés (codecs AV1, HEVC, MPEG2, VP9, WebMediaExtensions, SecHealthUI, Xbox.TCUI, XboxIdentityProvider), 0 échec. Retirés entre autres : Store, StorePurchaseApp, DesktopAppInstaller (winget), GamingApp (appli Xbox), XboxGamingOverlay, Teams, Outlook, Clipchamp, Paint, Photos, Notepad, Terminal, Calculatrice, DevHome, QuickAssist, applis Bing.
+  - Fonctions à la demande : 47 installées, **4 retirées** (Hello.Face, Handwriting / OCR / Speech fr-FR), 43 gardées.
+  - Packs de langue : 0 retiré. Fonctionnalités : 14 activées, **5 désactivées** (WorkFolders-Client, Printing-PrintToPDFServices-Features, Printing-Foundation-Features, Printing-Foundation-InternetPrinting-Client, MSRDC-Infrastructure). Pilotes : 0 tiers, rien à retirer. Services : non lus en `-PlanOnly` (image montée en lecture seule).
+- **Durées** : VM entière 21 min (00:34 → 00:55), dont l'installation de Windows ≈ 12 min ; `compile_micro_engine.ps1 -PlanOnly` 8 min 57 s.
+- **Résultats gardés** sur la Victus : `~/m5/out/result/` (`m5-plan-report.json`, `compile-*.log`, `dism-*.log`, transcription, `setupact.log`). `build.qcow2` gardé (Windows installé) pour la vraie construction.
+- **Vraie construction, 1er essai (21/12, 01:02 → 01:16) : refusée par le script, pas d'image produite.** Même VM, sans `-UpdatePath` ni `-DriverPath`, `-RedistPath` avec les redistribuables Visual C++ 2015-2022 officiels (`vc_redist.x64.exe` SHA-256 `cc0ff0eb1dc3f5188ae6300faef32bf5beeba4bdd6e8e445a9184072096b713b`, `vc_redist.x86.exe` SHA-256 `0c09f2611660441084ce0df425c51c11e147e6447963c3690f97e0b25c55ed64`, signature Microsoft valide relue dans la VM). Lancement par le clavier de la VM (`cmd`, `E:`, `run`), car rien ne peut être écrit dans `build.qcow2` depuis l'extérieur sans root. Sortie : image FAT32 16 Go `~/m5/out16.img`, résultats dans `~/m5/out16/result/`.
+  - **Erreur bloquante (étape 5, relecture de la base de sécurité)** : « service protégé hvcrash désactivé dans l'image source ». `hvcrash` (pilote de vidage du crash de l'hyperviseur) est dans `never_touch` de `windows/micro_engine_plan.json`, et `compile_micro_engine.ps1` (ligne 643) refuse l'image si un service protégé a `Start = 4`. Le plan ne touche jamais `hvcrash` : c'est sa valeur d'origine dans l'image Microsoft 26300. **Défaut du contrôle, pas de l'image** ; correction à faire dans un fil à part, avec l'accord de Rago (comparer à la valeur d'origine de l'image, ou sortir `hvcrash` du contrôle).
+  - Appx : 38 retirés, 8 gardés, **1 échec : `Microsoft.DesktopAppInstaller` (winget)**, refusé par Windows (« policy prevents the removal of this package », 0x80073cfa) sur la build 26300. Le plan doit le garder ou l'accepter comme non retirable.
+  - Fonctions à la demande 4, langues 0, fonctionnalités 5, pilotes 0 : comme le `-PlanOnly`. Durée : 12,9 min jusqu'à l'erreur. Pas de taille finale ni de mesure CompactOS.
+
+- **Vraie construction, 2e essai (21/12, 01:21 → 02:01) : OK, 0 erreur.** Code de la branche locale `claude/m5-fix-never-touch-21-12` (`9edaa3a` : contrôle `never_touch` comparé au `Start` d'origine, `Microsoft.DesktopAppInstaller` gardé). Mêmes options (sans `-UpdatePath` ni `-DriverPath`, redistribuables VC++ 2015-2022). 3 avertissements attendus : pas de `-UpdatePath`, DISM 26100 < image 26300, `hvcrash` déjà désactivé d'origine (laissé tel quel).
+  - **Tailles** : index d'origine exporté 7 251,6 Mio ; **image finale `install.wim` 5 968,4 Mio** (compression max) ; média d'installation 6 830,1 Mio (`install.swm` + `install2.swm`, 3 800 Mio max par morceau, pour FAT32) ; **mesure CompactOS : 7 843,2 Mio sur le disque** (`dism /Apply-Image /Compact` dans un VHDX NTFS neuf, avant premier démarrage : sans pagefile, hiberfil, profil du joueur ni .NET 3.5 finalisé).
+  - Appx 38 retirés, 9 gardés (dont DesktopAppInstaller), 0 échec ; fonctions à la demande 4 ; fonctionnalités 5 ; pilotes 0 ; 15 services coupés, 31 valeurs de registre posées, base de sécurité vérifiée (VBS + HVCI, liste de blocage des pilotes) ; charge utile Rago 21 fichiers (38 Mio) ; magasin de composants nettoyé (`StartComponentCleanup` + `ResetBase`) ; .NET 3.5 ajouté.
+  - Étape 8 (fichiers) : `Winre.wim`, journaux CBS / MeasuredBoot / Telephony et archives WER retirés (≈ 768 Mio) ; **2 726 fichiers de `Windows\WinSxS\Backup` refusés (« Accès refusé », propriétaire TrustedInstaller)** : à traiter dans l'allègement.
+  - Après : 9 Appx, 43 fonctions, 9 fonctionnalités. Durée : 37,3 min. Résultats : `~/m5/out16b/result/` sur la Victus (média, `m5-build-report.json`, journaux) ; `install.wim` entier (> 4 Go) reste dans la VM (`C:\RagoBuild\out`).
+
+- **Suite retenue** (20/12, [[Décisions]]) : vraie construction dans la même VM, puis réduction de `sda2` par GParted Live 1.8.1-6 (clé préparée le 21/12 : `usb-storage.quirks=0bda:9210:u` ajouté aux 10 entrées `$linux_cmd /live/vmlinuz` de `boot/grub/grub.cfg`, chargeur signé, Secure Boot gardé), puis **pose manuelle de l'image** sur la place libérée (Windows Setup refuse d'installer sur un disque USB, et le SSD de test est en USB).
+
+## Inventaire de l'image (21/12, nuit)
+Image de la 2e construction appliquée comme au déploiement (`dism /Apply-Image /Compact`) dans la VM, puis chaque fichier mesuré (liens durs comptés une fois, taille réelle sur le disque en CompactOS). Scripts : `run-inventory.ps1`, `run-sxs.ps1` (brouillons de Claude, hors dépôt) ; résultats sur la Victus : `~/m5/out/inventory/`, `~/m5/out/sxs/` (`folders.csv`, `services.csv`, `drivers.csv`, `cbs-packages.csv`, `sxs.csv` : 19 935 composants, `mum-map.csv` : paquets → composants).
+- **Total : 143 700 fichiers, 7 608 Mio sur le disque** (12 944 Mio sans compression ; 23 871 Mio en comptant chaque lien dur). Recoupe la mesure du script (7 843 Mio).
+- **`Windows\WinSxS` = 6 299 Mio, soit 83 %** : c'est le cœur de Windows (System32, SysWOW64, etc. sont des liens durs vers WinSxS). Hors WinSxS : Edge (navigateur) 593 Mio, images natives .NET 140 Mio, `WinSxS\Backup` 193 Mio, ruches du registre 143 Mio, Rago 38 Mio, Appx gardés ≈ 75 Mio.
+- **Dans WinSxS, par famille** (Mio sur le disque) : composants 64 bits 5 174, **32 bits (WOW64) 881** ; WebView2 intégré 661 ; Defender 525 (dont signatures 437) ; expérience utilisateur du bureau (`userexperience-*` : menu Démarrer, barre des tâches, OOBE) 375 ; .NET 223 ; Defender for Endpoint (`SenseClient`, outil d'entreprise) 182 ; OneDrive (installateur) 191 ; polices 176 (dont ≈ 250 Mio non compressés de polices chinoises / japonaises) ; mise à jour du firmware Secure Boot 93 ; voix fr-FR ≈ 111 ; IE / MSHTML 79 ; Hyper-V 45 ; IA Windows ≈ 36 ; cartes, analyse de visage, Cortana / voix (`aarsvc`), moteur de recherche ≈ 66.
+- `dism /AnalyzeComponentStore` échoue (0xd0000043) avec le DISM 26100 de la VM sur une image 26300 : à refaire avec le DISM de l'ADK récent.
+- Pas de liste de paquets CBS exploitable par taille (estimation à 0 : rapprochement composants ↔ paquets à refaire avec `mum-map.csv`).
+
+### Ce que ça veut dire pour l'allègement (proposition, rien n'est fait)
+- **Retirables, risque faible** (≈ 600 Mio) : `WinSxS\Backup` (193, à reprendre à TrustedInstaller), installateur OneDrive (191), voix fr-FR (≈ 111), cartes, analyse de visage, Cortana / voix, moteur de recherche (≈ 66), IA Windows hors DirectML (≈ 36).
+- **À essayer, risque moyen** (≈ 560 Mio) : expérience utilisateur du bureau (375 ; le shell de Rago remplace l'Explorateur, mais des composants peuvent en dépendre), Defender for Endpoint (182 ; inactif sans entreprise, mais `Sense` est dans `never_touch` : décision de Rago).
+- **Décision de Rago** : le navigateur Edge (≈ 593 Mio) est désinstallable officiellement en Europe ; WebView2 resterait (les clients s'en servent), mais on perd le navigateur de maintenance et les connexions qui s'ouvrent dans un navigateur externe.
+- **Gardés** ([[Micro-Windows indispensables]]) : 32 bits (Steam et beaucoup de jeux sont en 32 bits), WebView2, Defender, .NET, polices (pseudos chinois / japonais dans les clients), firmware Secure Boot, IE / MSHTML (installateurs anciens), pile de maintenance.
+- **Plancher réaliste** : **≈ 6,5 Go sur le disque** au lieu de 7,6 Go, ≈ 6 Go avec Edge retiré. Le reste est le cœur de Windows nécessaire aux jeux et aux anti-triche.
+
+## Allègement et premiers démarrages réels (21/12, matin)
+Branche locale `claude/m5-allegement-21-12` (depuis `claude/m5-fix-never-touch-21-12`, pas poussée). Rago, 21/12 07:55 : « tu peux tout push et enlever defender for endpoint » ([[Décisions]]). Edge gardé (pas de réponse : recommandation suivie).
+- **Code** (`07fdecc`) : `Microsoft.Windows.Sense.Client` et `Language.TextToSpeech` (toutes les langues) dans `capabilities.remove` ; `Sense` sorti de `never_touch` (Defender lui-même y reste) ; **24 services ajoutés à `never_touch`** ([[Micro-Windows indispensables]]) ; étape 8 : privilèges SeTakeOwnership / SeRestore / SeBackup activés avant `icacls` (`icacls /setowner` ne force rien sans eux : `WinSxS\Backup` restait « Accès refusé »). Tests `test_plan` 16/16.
+- **3e construction** (07:57 → 08:41, 37 min, 0 erreur) : image finale **5 741,7 Mio** (−227), **7 598,3 Mio sur le disque en CompactOS** (−245) ; `WinSxS\Backup` enfin retiré (2 733 fichiers, 0 échec). **Defender for Endpoint non retirable** : `Remove-WindowsCapability` → **0x800f0825** (paquet non désinstallable par DISM) ; il ne tourne pas sans inscription d'entreprise. Le retirer demanderait la méthode « magasin de composants » (visibilité / permanence des paquets CBS), gardée pour plus tard.
+- **Pose manuelle de l'image** (procédure prévue pour la Victus), dans la VM de construction sur un 2e disque vide de 64 Go : GPT (ESP 300 Mo FAT32, MSR 16 Mo, NTFS), `dism /Apply-Image /Compact` (8 min), `autounattend.xml` du média copié dans `Windows\Panther\unattend.xml`, `bcdboot W:\Windows /s S: /f UEFI`. **Marche** : 7 693 Mio utilisés sur le volume après la pose. Script `run-deploy.ps1` (brouillon de Claude, hors dépôt).
+- **1er démarrage réel** (VM jetable : q35, OVMF secboot **sans clés enrôlées → Secure Boot inactif**, swtpm, RAGO-COMM FAT32) : Windows démarre, passe specialize / OOBE sans question, crée `RagoPlayer` et ouvre la session seul. **Mais bureau Windows normal, rien de Rago** : **défaut d'origine de M5** — `icacls C:\Rago /inheritance:r /grant:r …(OI)(CI)… /T` (dans `compile_micro_engine.ps1` **et** `firstboot.ps1`) laisse aux **fichiers** une liste d'accès vide (`D:PAI`) : même SYSTEM ne peut pas lire `firstboot.ps1`, `rago-boot.xml`, `rago-security.ps1` (« Accès refusé ») → pas de tâche de démarrage, pas de profil de sécurité, pas de shell, pas de rapport. Aucun test sans démarrage ne pouvait le voir. **Le défaut est aussi dans `main`.**
+- **Corrigé** (`492aa07`, `e7472cf`) : droits posés sur le dossier seul puis `/reset /T` des éléments (héritage), contrôle à la construction (SYSTEM et Utilisateurs doivent avoir accès à chaque fichier), lecture de contrôle dans `firstboot.ps1`, fichiers AppleDouble (`._*`) retirés de la charge utile (copie depuis le Mac). 4 tests.
+- Taille du volume après le 1er démarrage : 16,6 à 21 Go (pagefile 1 Go, profils, .NET finalisé, journaux ; à mesurer proprement avec `rago-report.ps1`).
+
+## Règle de l'allègement (21/12)
+Intouchables pendant l'allègement du cœur de Windows ([[Décisions]]) : la pile exigée par les anti-triche (Secure Boot, TPM, VBS, HVCI, IOMMU, Defender, pare-feu, liste de blocage des pilotes, services `never_touch`), **Edge / WebView2, les polices, les pilotes graphiques et tout ce qu'utilisent les navigateurs intégrés des clients (CEF de Steam, WebView2)** : sinon pages de connexion noires dans l'assistant de [[M11 Rago UI]]. Jamais de fichier système signé modifié. Liste détaillée, avec la raison de chaque élément : [[Micro-Windows indispensables]].
+
+## 5e démarrage réel : OOBE interrompue et place de C: (21/12, après-midi)
+
+**OOBE interrompue** (écran « Pourquoi mon PC a-t-il redémarré ? »). Journaux de Panther et du système :
+- la tâche `\Rago\Boot` (déclencheur au démarrage, compte SYSTEM) tournait **pendant l'OOBE** et posait `Winlogon\Shell` = shell Rago et l'ouverture de session ;
+- la 1re ouverture de session de l'OOBE n'a donc pas lancé `explorer.exe` : le moniteur de l'OOBE (`taskhostw.exe`, « OOBE Monitor timer expired for event 101 ») a redémarré Windows au bout de ≈ 2 min (événement 1074, 11:38:16) ;
+- à côté : `rago-security.ps1` plantait à chaque démarrage (`$status` écrasait le paramètre `[switch]$Status`, PowerShell ne distingue pas la casse) : profil de sécurité jamais rapporté.
+
+Correctif (branche locale `claude/m5-allegement-21-12`, `782a2ea`, tests verts) :
+- `rago-boot.ps1` ne touche ni à Winlogon ni à la sécurité tant que `HKLM\SYSTEM\Setup` dit `OOBEInProgress` ou `SystemSetupInProgress` ;
+- la tâche a aussi un déclencheur à l'ouverture de session : la 1re session après l'OOBE (ouverte avec `explorer.exe`) pose le shell Rago puis redémarre une fois ; ensuite une seule exécution complète par démarrage ;
+- `rago-security.ps1` : variable renommée, jamais de redémarrage pendant l'installation.
+
+**C: = 16 534 Mio mesurés, contre 7 598 Mio juste après la pose.** Décomposition (VM de construction, disque de test monté, tailles compressées, liens durs comptés une fois) :
+
+| Élément | Mio |
+|---|---|
+| Stockage réservé de Windows (`fsutil storagereserve`) : réserve dure 5 360 + réserve souple 1 536 | **6 896** |
+| `WinSxS` | 6 290 |
+| `pagefile.sys` (fixe, voulu) | 1 024 |
+| `Program Files (x86)` (Edge, WebView2) | 600 |
+| `System32` (hors liens durs vers WinSxS) | 377 |
+| Profils (`Users`, `defaultuser0` + `RagoPlayer`) | ≈ 320 |
+| `ProgramData` (Defender et ses définitions surtout) | 307 |
+| `swapfile.sys` | 256 |
+| `Windows\assembly` (.NET) | 140 |
+| reste (Program Files, Rago 38, ServiceProfiles, servicing…) | ≈ 200 |
+| métadonnées NTFS (MFT…) | ≈ 125 |
+
+- CompactOS est bien actif ; ni hibernation, ni point de restauration, ni cliché.
+- **Cause n° 1 : le stockage réservé (6,9 Go)**, créé par Windows au 1er démarrage pour Windows Update (`ShippedWithReserves = 1` dans l'image). Inutile ici : Windows Update est coupé au runtime. Correctif (`782a2ea`) : `ShippedWithReserves = 0` posé à la construction (méthode Microsoft pour les images) et `DISM /Online /Set-ReservedStorageState /State:Disabled` au 1er démarrage pour une image qui l'aurait déjà.
+- Sans réserve, C: ≈ 9,6 Go, dont 1,3 Go de fichiers d'échange voulus : **≈ 8,3 Go de Windows**, soit ≈ 0,7 Go de plus qu'à la pose (profils, définitions de Defender, `servicing`). Attendu après correctif : ≈ 9,6 Go sur C:.
+- La mesure 1,5 Go de RAM a été prise **avec l'OOBE bloquée** (`msoobe` en mémoire, pas de shell Rago) : à refaire.
+
+## 8e essai : 1er démarrage complet validé en VM (21/12, soir)
+
+- 6e et 7e essais : l'OOBE bloquait encore. Pendant `SetupComplete.cmd`, `OOBEInProgress`, `SystemSetupInProgress`, puis même `SetupType`/`CmdLine`, ne disent pas de façon fiable que l'installation est en cours : le shell Rago y était posé, le moniteur de l'OOBE redémarrait Windows, et l'installation restait bloquée (`OOBEInProgress = 1` à chaque démarrage).
+- **Règle retenue** (`c406c51`) : le shell Rago et l'ouverture de session ne sont posés qu'après avoir **vu** `explorer.exe` ouvert par le joueur (repère `C:\ProgramData\Rago\desktop-seen.json`), seule preuve que Windows a fini son installation. Rago attend alors la remise à zéro de `HKLM\SYSTEM\Setup` (5 min au plus), puis redémarre une fois sur le shell Rago. `explorer.exe` reste dans Windows (cœur, non retirable) : il n'est lancé qu'à cette 1re session. Point ouvert : cacher ces quelques secondes au joueur (installation faite pendant la pose de Rago, ou écran Rago par-dessus).
+- **Résultat (VM, 8 Go, 6 cœurs)** : OOBE finie (`SetupType 0`, `CmdLine` vide), 1re session sur explorer à 21:02:06Z, redémarrage à 21:02:28Z, puis shell Rago, explorer absent, 0 erreur.
+
+| Mesure | 1er démarrage sur le shell | 2e démarrage (à froid) |
+|---|---|---|
+| Shell Rago atteint (après le noyau) | 10,7 s | **10,3 s** |
+| RAM utilisée (hors cache), 1 min après le shell | 1 678 Mio | **1 625 Mio** |
+| RAM engagée (committed) | 1 434 Mio | 1 417 Mio |
+| Cache (standby, libérable) | 677 Mio | 667 Mio |
+| Processus / services | 96 / – | 92 / 70 |
+| C: utilisé (avec `pagefile.sys` 1 Go) | 9 778 Mio | 10 053 Mio |
+
+- Plus gros processus à froid : Defender (`MsMpEng` 237 Mio + 27 + `NisSrv` 25, intouchable), **3 PowerShell de Rago ≈ 400 Mio** (shell et tâche de démarrage), `dwm` 70, `Registry` 64, `WmiPrvSE` 50 + 22, `CrossDeviceResume` 47, `sihost` 45, `ShellHost` 41.
+- Pistes pour descendre vers ≈ 1,1 Go : remplacer les PowerShell de Rago par un petit programme compilé (≈ – 350 Mio) ; couper, après vérification contre les anti-triche, `CrossDeviceResume`, `WSAIFabricSvc`, `CDPSvc`/`CDPUserSvc`, `wlidsvc`, `SSDPSRV`, `LanmanServer`, `TrkWks`, `PrintDeviceConfigurationService`, `DusmSvc`, `iphlpsvc`, `BITS`, `WpnService`.
+- À corriger dans `rago-report.ps1` : `pagefile_mib` rapporté à 0 alors que `pagefile.sys` fait 1 024 Mio.
+
 ## En attente de l'ISO et de la machine / à vérifier
-- La construction réelle (`-PlanOnly` puis build) sur l'ISO choisie, l'installation, le premier démarrage, `m5-engine.json` (RAM ~300-500 Mo, pas d'`explorer.exe` ni de `SearchIndexer`, taille, CompactOS).
+- ~~`-PlanOnly`~~ (fait le 21/12, 0 erreur). La construction réelle sur l'ISO choisie, l'installation, le premier démarrage, `m5-engine.json` (RAM ~300-500 Mo, pas d'`explorer.exe` ni de `SearchIndexer`, taille, CompactOS).
 - Un **jeu réel** + son anti-triche en `compat_max` (Valorant : VGTray doit dire Pre-Check OK) et en `perf` (EAC ou BattlEye).
 - Le changement de profil (un redémarrage de plus) et le retour à Linux.
 - Doutes ouverts : [[Questions ouvertes]] (garde de Windows Update et Defender sans le service, reconstruction de l'image avec les cumulatifs du mois, services anti-triche, BitLocker, mot de passe vide, pilotes inbox, Store / Game Pass, validation SIM, PSScriptAnalyzer…).

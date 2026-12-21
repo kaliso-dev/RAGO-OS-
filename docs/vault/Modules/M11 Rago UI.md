@@ -1,7 +1,7 @@
 ---
 type: module
 tags: [module, phase-C]
-maj: 2026-11-14
+maj: 2026-12-21
 statut: À FAIRE
 ---
 # M11 Rago UI
@@ -25,3 +25,11 @@ statut: À FAIRE
 **Critère de test.** cargo tauri build OK ; lance Proton + switch ; profils visibles ; bibliothèque unifiée.
 
 **Prompt complet** : `docs/plan/Rago_Prompts_Sequence.md` (M11). Détail : bible v7, module M11.
+
+## Assistant de connexion aux clients (décision de Rago du 21/12)
+« il faut cet assistant pour le faire d'une manière propre depuis une interface rago l'utilisateur nos dois jamais avoir l'impression de quitter rago os » ([[Décisions]]).
+- **Première configuration** : un assistant de Rago UI connecte une fois Steam, Epic et Riot côté micro-Windows ([[M5 Micro-Windows]]). Il passe par la bascule ([[M6 Fast OS Switch]]) et l'agent de [[M7 Bibliothèque partagée]] : la fenêtre officielle du client s'affiche au premier plan sur l'image de Rago, habillée comme une étape de Rago (jamais de bureau Windows ni d'écran noir), le joueur se connecte (« se souvenir de moi »), puis retour à Rago.
+- **Ensuite** : lancement direct par URI ; si un client redemande une connexion ou se met à jour, sa fenêtre passe au premier plan dans le même habillage.
+- **Après une reconstruction de l'image** (cumulatifs du mois) : les connexions doivent être gardées (solution à trouver, [[Questions ouvertes]]).
+- Jamais : saisie ou stockage des identifiants par Rago ; le joueur se connecte dans le client officiel.
+

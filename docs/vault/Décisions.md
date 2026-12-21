@@ -1,7 +1,7 @@
 ---
 type: règle
 tags: [décisions]
-maj: 2026-12-19
+maj: 2026-12-21
 ---
 # Décisions
 
@@ -63,6 +63,14 @@ Chaque décision de Sofiene, datée. Retour à [[Projet]]. La plus récente prim
 - **18/12 — Boucle de logind : le capot est ignoré pendant les tests (option b).** Mots du chef : « applique l'option b. Mets HandleLidSwitch=ignore (et HandleLidSwitchExternalPower=ignore) dans un drop-in /etc/systemd/logind.conf.d/, redémarre systemd-logind, vérifie que la boucle s'arrête (CPU de logind ≈ 0) et réduis le journal (journalctl --vacuum-size=200M). Note-le comme réglage temporaire, à annuler au nettoyage final avec le démasquage de la veille. »
   - Fait le 18/12 vers 18:05. Détail et contrôles dans [[État actuel]].
 - **18/12 — Fusion des PR #12 et #9, puis M6.** Mots du chef : « Fusionne d'abord #12, puis remets #9 à jour sur main et fusionne-la. Ensuite, attaque M6 (Fast OS Switch). » Règles rappelées : « Ne modifie et ne pousse rien sans ma demande. » et « Mets le vault à jour à chaque tâche terminée. » Fait le 18/12 : commits de fusion `0c4506e` (#12) et `1420497` (#9). Voir [[Journal]].
+
+- **20/12 — Micro-Windows ([[M5 Micro-Windows]]) construit dans une VM sur la Victus, `sda2` réduit, image posée à la main.** Mots de Rago : « pour le point trois tu peux réduire sda2 et poser l'image à la main comme tu dis », puis « oui ça me vas pour la vm vu que y a pas d'autre solution ce ssd est entièrement dédié à rago os ». Construction dans une VM qemu sur l'Arch de la Victus (le Mac est en arm64) ; `sda2` (ext4, racine, 237,5 Go dont 104 utilisés le 20/12) réduit hors ligne depuis une clé GParted Live, la place libérée reçoit le micro-Windows et RAGO-COMM ; pose manuelle de l'image (Windows Setup refuse les disques USB). Taille gardée pour `sda2` : 150 Go proposés par Claude, pas encore confirmés par Rago dans ce fil.
+
+- **21/12 — Micro-Windows : allègement profond du cœur de Windows ([[M5 Micro-Windows]]).** Mots de Rago : « après on peut prendre des risques y a forcément moyen de réfléchir et de trouver des solutions pour alléger le coeur de windows et le gardant fonctionnel il faut juste comprendre le code », puis « il faut que tu analyse windows en profondeur que tu fasse le nettoyage le plus complet en gardant tout fonctionnel et que tu sache exactement de quoi il y a besoin pour les anti cheat de sorte à ne pas supprimer les composant nécessaire à leur bon fonctionnement et oui ta méthode est bonne ». Méthode retenue : d'abord les mesures de référence (taille CompactOS de la construction, RAM au repos au 1er démarrage), puis, dans un fil à part, les pistes une par une, chacune mesurée et testée (démarrage, jeu + anti-triche, intégration d'une mise à jour) : nettoyage du magasin de composants (`/StartComponentCleanup /ResetBase`), CompactOS LZX, retrait de WinRE / stockage réservé / ressources inutiles, retrait de paquets CBS rendus retirables (méthode tiny11 / NTLite, mises à jour intégrées AVANT l'amputation), et en dernier le magasin de pilotes / SystemApps. Règle gardée : jamais de fichier système signé modifié ; la pile exigée par les anti-triche (Secure Boot, TPM, VBS, HVCI, IOMMU, Defender, pare-feu, liste de blocage des pilotes, services `never_touch`) reste entière, et ce dont chaque anti-triche a besoin est établi avant tout retrait.
+
+- **21/12 — Assistant de connexion aux clients, dans l'interface de Rago.** Mots de Rago : « oui il faut cet assistant pour le faire d'une manière propre depuis une interface rago l'utilisateur nos dois jamais avoir l'impression de quitter rago os ». La 1re connexion à Steam / Epic / Riot côté micro-Windows (et toute reconnexion ou mise à jour du client) passe par un assistant présenté comme une étape de Rago, jamais par une fenêtre Windows brute ni une page noire. À faire dans [[M11 Rago UI]] avec [[M6 Fast OS Switch]] et [[M7 Bibliothèque partagée]] (fil à part) ; voir [[Questions ouvertes]].
+
+- **21/12 — Pousser les branches de la nuit et retirer Defender for Endpoint.** Mots de Rago : « pour la clé avec gparted je m'en occupe en rentrant tu peux tout push et enlever defender for endpoint quand j'arrive on fait la clé et on fait les t'est ». Branches `claude/m5-fix-never-touch-21-12` et `claude/vault-m5-victus-21-12` poussées (pas de PR, pas de fusion). Defender for Endpoint : refusé par Microsoft (0x800f0825), voir [[M5 Micro-Windows]]. Edge : pas de réponse, gardé.
 
 ## Choix techniques de Claude (M0, 12/11) — à valider par Sofiene
 Ce ne sont pas des décisions de Sofiene : choix d'implémentation faits pendant M0, modifiables.

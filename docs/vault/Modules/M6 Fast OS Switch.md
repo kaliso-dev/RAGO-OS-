@@ -1,7 +1,7 @@
 ---
 type: module
 tags: [module, phase-B]
-maj: 2026-12-18
+maj: 2026-12-21
 statut: EN COURS
 ---
 # M6 Fast OS Switch
@@ -65,6 +65,7 @@ Copie de la branche dans `/tmp` de la Victus (en mémoire : rien écrit sur le S
 - Hors M6 : les tests Rust de [[M14 Profils par jeu]] (`cargo test --workspace`) passent, mais **2 passages sur 4 ont eu un échec différent** (`daemon_killed_mid_game…`, `hook_gets_args_env…`) : tests sensibles au minutage sur le matériel.
 
 ## Pas encore fait / limites
+- **Assistant de connexion aux clients** (décision de Rago du 21/12, [[M11 Rago UI]]) : la bascule doit aussi servir à la 1re connexion de Steam / Epic / Riot, fenêtre du client au premier plan sur l'image de Rago, jamais d'écran noir ; le shell doit mettre au premier plan un client qui redemande une connexion ou se met à jour.
 - **Jamais testé sur matériel**, ni Windows exécuté. Critère de test : clic → jeu plein écran sans écran noir ni connexion → fermeture → session Rago restaurée ; redémarrage inattendu de Windows → Linux.
 - **Continuité visuelle partielle** : le POST et le logo du firmware restent visibles entre Linux et le shell (splash UEFI = [[M8 Optimisation switch]]). L'image de Rago est fournie par le lanceur (`--frame`) : [[M11 Rago UI]] devra la capturer.
 - **Pré-conditionnement GPU** réduit à des vérifications (pilote NVIDIA prêt pour l'hibernation) ; pas de déchargement du pilote ni de « warm reset » choisi : à décider sur matériel ([[Questions ouvertes]]).

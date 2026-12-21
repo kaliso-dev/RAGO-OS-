@@ -1,7 +1,7 @@
 ---
 type: pilotage
 tags: [pilotage]
-maj: 2026-12-19
+maj: 2026-12-21
 ---
 # Prochaines étapes
 
@@ -27,7 +27,16 @@ Retour à [[Projet]]. Voir [[État actuel]] et [[Reprendre le projet]].
    - Sur la Victus, après M3, M5 et M7 installés : `rago-switch check` doit passer, puis un vrai aller-retour (critère dans la note du module).
    - La PR #9 ([[M7 Bibliothèque partagée]]) est fusionnée depuis le 18/12.
    - Reste à valider par Sofiene : les choix techniques de M7 ([[Décisions]], « Choix techniques de Claude (M7) »).
-7. **Tester [[M7 Bibliothèque partagée]] sur la Victus**, après [[M5 Micro-Windows]], seulement sur le SSD de test. Commandes dans [[État actuel]].
+7. **[[M5 Micro-Windows]] sur la Victus** (choix de Rago du 20/12, [[Décisions]]) :
+   - ~~VM de construction et `-PlanOnly`~~ : fait le 21/12 (0 erreur).
+   - Vraie construction dans la même VM (`~/m5/build.qcow2`), avec les redistribuables Visual C++, sans `-UpdatePath` (pas d'Internet dans la VM : avertissement attendu).
+   - ~~Vraie construction~~ : faite le 21/12 après correctif local du contrôle `never_touch` (5 968 Mio, 7 843 Mio en CompactOS). Pousser la branche `claude/m5-fix-never-touch-21-12` : à la demande de Rago.
+   - Réduire `sda2` (150 Go proposés) depuis la clé GParted Live préparée le 21/12 : Rago la branche, démarre dessus (F9), Claude pilote. Redémarrage de la Victus nécessaire.
+   - Poser l'image à la main sur la place libérée, puis premier démarrage, `m5-engine.json`, un jeu réel.
+   - **Puis allègement profond du cœur de Windows** (décision de Rago du 21/12, [[Décisions]]), dans un fil à part, après les mesures de référence.
+   - Règle de l'allègement : Edge / WebView2, polices, pilotes graphiques et tout ce qu'utilisent les navigateurs intégrés des clients (CEF, WebView2) sont intouchables, comme la pile exigée par les anti-triche.
+   - À trancher avant : retrait du Store, de winget et de l'appli Xbox ([[Questions ouvertes]]).
+8. **Tester [[M7 Bibliothèque partagée]] sur la Victus**, après [[M5 Micro-Windows]], seulement sur le SSD de test. Commandes dans [[État actuel]].
 
 ## Ordre de build restant
 **M6 (en cours) → M8 → M9 → M10 → M11 → M12 → M13** (ordre retenu le 14/11 : « M7 passe AVANT M6 : le switch doit être bâti contre une bibliothèque partagée déjà figée »).
@@ -42,3 +51,6 @@ Retour à [[Projet]]. Voir [[État actuel]] et [[Reprendre le projet]].
 Liste dans [[État actuel]] : démasquer la veille et retirer le réglage temporaire de logind (capot ignoré, 18/12), supprimer les fichiers temporaires, arrêter `caffeinate` ; Sofiene coupe sshd et change le mot de passe.
 
 Les modules durs (R&D réelle, prévoir du débogage matériel) : [[M0 Noyau scx_rago]], [[M5 Micro-Windows]], [[M6 Fast OS Switch]].
+
+## Plus tard
+- **Assistant de connexion aux clients** dans [[M11 Rago UI]] (décision de Rago du 21/12, fil à part), avec [[M6 Fast OS Switch]] et [[M7 Bibliothèque partagée]].
