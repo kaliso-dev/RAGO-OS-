@@ -220,6 +220,8 @@ class Selection(unittest.TestCase):
         for k in ("Microsoft.SecHealthUI", "Microsoft.VCLibs.140.00", "Microsoft.UI.Xaml.2.8", "Microsoft.WindowsAppRuntime.1.5",
                   "Microsoft.HEVCVideoExtension", "Microsoft.AV1VideoExtension", "Microsoft.VP9VideoExtensions"):
             self.assertIn(k, kept, k)
+        # Non retirable sur la build 26300 (0x80073cfa, construction du 21/12) : gardé, sinon échec à chaque construction.
+        self.assertIn("Microsoft.DesktopAppInstaller", kept)
         for r in ("Microsoft.WindowsStore", "Microsoft.GamingApp", "Microsoft.Copilot", "MicrosoftWindows.Client.WebExperience",
                   "Microsoft.BingNews", "Microsoft.YourPhone", "Clipchamp.Clipchamp", "Microsoft.OutlookForWindows"):
             self.assertIn(r, removed, r)

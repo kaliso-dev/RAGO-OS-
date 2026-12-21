@@ -2,7 +2,7 @@
   "schema": 1,
   "doc": "Plan d'ablation du micro-Windows Rago (M5), lu par windows/compile_micro_engine.ps1 et vérifié par windows/tests/test_plan.py. Motifs = jokers PowerShell -like (* et ?), casse ignorée. Une liste keep l'emporte TOUJOURS sur remove. Rien ici ne touche à la pile de sécurité exigée par l'anti-triche (Secure Boot, TPM, VBS, HVCI, IOMMU, Defender, pare-feu, liste de blocage des pilotes vulnérables).",
   "appx": {
-    "doc": "Étape 1. Les paquets Appx provisionnés (Store / UWP) sont retirés : aucune app grand public, pas de Store, pas d'app Xbox, pas de Cortana, pas de widgets. Gardés : l'interface Sécurité Windows (Microsoft.SecHealthUI, partie visible de la pile de sécurité), les bibliothèques dont elle dépend, les extensions vidéo (AV1, HEVC, VP9, MPEG-2, WebM : comme MediaPlayback, elles peuvent servir aux cinématiques) et la connexion au réseau Xbox (Microsoft.XboxIdentityProvider, Microsoft.Xbox.TCUI : certains jeux Microsoft vendus sur Steam demandent un compte Xbox ; quelques Mo). Les apps système de C:\\Windows\\SystemApps ne sont pas des paquets provisionnés (non retirables par DISM) ; sans explorer.exe elles ne démarrent pas. Conséquence : les jeux du Microsoft Store / Game Pass ne sont pas pris en charge par le micro-Windows.",
+    "doc": "Étape 1. Les paquets Appx provisionnés (Store / UWP) sont retirés : aucune app grand public, pas de Store, pas d'app Xbox, pas de Cortana, pas de widgets. Gardés : l'interface Sécurité Windows (Microsoft.SecHealthUI, partie visible de la pile de sécurité), les bibliothèques dont elle dépend, les extensions vidéo (AV1, HEVC, VP9, MPEG-2, WebM : comme MediaPlayback, elles peuvent servir aux cinématiques) et la connexion au réseau Xbox (Microsoft.XboxIdentityProvider, Microsoft.Xbox.TCUI : certains jeux Microsoft vendus sur Steam demandent un compte Xbox ; quelques Mo). Microsoft.DesktopAppInstaller (Programme d'installation d'application, fournit winget) est gardé : Windows refuse de le retirer de l'image sur la build 26300 (« policy prevents the removal of this package », 0x80073cfa, construction du 21/12 dans la VM de la Victus). Les apps système de C:\\Windows\\SystemApps ne sont pas des paquets provisionnés (non retirables par DISM) ; sans explorer.exe elles ne démarrent pas. Conséquence : les jeux du Microsoft Store / Game Pass ne sont pas pris en charge par le micro-Windows.",
     "remove": [
       "*"
     ],
@@ -18,7 +18,8 @@
       "Microsoft.MPEG2VideoExtension*",
       "Microsoft.WebMediaExtensions*",
       "Microsoft.XboxIdentityProvider*",
-      "Microsoft.Xbox.TCUI*"
+      "Microsoft.Xbox.TCUI*",
+      "Microsoft.DesktopAppInstaller*"
     ]
   },
   "capabilities": {
