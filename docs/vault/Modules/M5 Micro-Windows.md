@@ -141,6 +141,39 @@ Branche locale `claude/m5-allegement-21-12` (depuis `claude/m5-fix-never-touch-2
 ## Règle de l'allègement (21/12)
 Intouchables pendant l'allègement du cœur de Windows ([[Décisions]]) : la pile exigée par les anti-triche (Secure Boot, TPM, VBS, HVCI, IOMMU, Defender, pare-feu, liste de blocage des pilotes, services `never_touch`), **Edge / WebView2, les polices, les pilotes graphiques et tout ce qu'utilisent les navigateurs intégrés des clients (CEF de Steam, WebView2)** : sinon pages de connexion noires dans l'assistant de [[M11 Rago UI]]. Jamais de fichier système signé modifié. Liste détaillée, avec la raison de chaque élément : [[Micro-Windows indispensables]].
 
+## 5e démarrage réel : OOBE interrompue et place de C: (21/12, après-midi)
+
+**OOBE interrompue** (écran « Pourquoi mon PC a-t-il redémarré ? »). Journaux de Panther et du système :
+- la tâche `\Rago\Boot` (déclencheur au démarrage, compte SYSTEM) tournait **pendant l'OOBE** et posait `Winlogon\Shell` = shell Rago et l'ouverture de session ;
+- la 1re ouverture de session de l'OOBE n'a donc pas lancé `explorer.exe` : le moniteur de l'OOBE (`taskhostw.exe`, « OOBE Monitor timer expired for event 101 ») a redémarré Windows au bout de ≈ 2 min (événement 1074, 11:38:16) ;
+- à côté : `rago-security.ps1` plantait à chaque démarrage (`$status` écrasait le paramètre `[switch]$Status`, PowerShell ne distingue pas la casse) : profil de sécurité jamais rapporté.
+
+Correctif (branche locale `claude/m5-allegement-21-12`, `782a2ea`, tests verts) :
+- `rago-boot.ps1` ne touche ni à Winlogon ni à la sécurité tant que `HKLM\SYSTEM\Setup` dit `OOBEInProgress` ou `SystemSetupInProgress` ;
+- la tâche a aussi un déclencheur à l'ouverture de session : la 1re session après l'OOBE (ouverte avec `explorer.exe`) pose le shell Rago puis redémarre une fois ; ensuite une seule exécution complète par démarrage ;
+- `rago-security.ps1` : variable renommée, jamais de redémarrage pendant l'installation.
+
+**C: = 16 534 Mio mesurés, contre 7 598 Mio juste après la pose.** Décomposition (VM de construction, disque de test monté, tailles compressées, liens durs comptés une fois) :
+
+| Élément | Mio |
+|---|---|
+| Stockage réservé de Windows (`fsutil storagereserve`) : réserve dure 5 360 + réserve souple 1 536 | **6 896** |
+| `WinSxS` | 6 290 |
+| `pagefile.sys` (fixe, voulu) | 1 024 |
+| `Program Files (x86)` (Edge, WebView2) | 600 |
+| `System32` (hors liens durs vers WinSxS) | 377 |
+| Profils (`Users`, `defaultuser0` + `RagoPlayer`) | ≈ 320 |
+| `ProgramData` (Defender et ses définitions surtout) | 307 |
+| `swapfile.sys` | 256 |
+| `Windows\assembly` (.NET) | 140 |
+| reste (Program Files, Rago 38, ServiceProfiles, servicing…) | ≈ 200 |
+| métadonnées NTFS (MFT…) | ≈ 125 |
+
+- CompactOS est bien actif ; ni hibernation, ni point de restauration, ni cliché.
+- **Cause n° 1 : le stockage réservé (6,9 Go)**, créé par Windows au 1er démarrage pour Windows Update (`ShippedWithReserves = 1` dans l'image). Inutile ici : Windows Update est coupé au runtime. Correctif (`782a2ea`) : `ShippedWithReserves = 0` posé à la construction (méthode Microsoft pour les images) et `DISM /Online /Set-ReservedStorageState /State:Disabled` au 1er démarrage pour une image qui l'aurait déjà.
+- Sans réserve, C: ≈ 9,6 Go, dont 1,3 Go de fichiers d'échange voulus : **≈ 8,3 Go de Windows**, soit ≈ 0,7 Go de plus qu'à la pose (profils, définitions de Defender, `servicing`). Attendu après correctif : ≈ 9,6 Go sur C:.
+- La mesure 1,5 Go de RAM a été prise **avec l'OOBE bloquée** (`msoobe` en mémoire, pas de shell Rago) : à refaire.
+
 ## En attente de l'ISO et de la machine / à vérifier
 - ~~`-PlanOnly`~~ (fait le 21/12, 0 erreur). La construction réelle sur l'ISO choisie, l'installation, le premier démarrage, `m5-engine.json` (RAM ~300-500 Mo, pas d'`explorer.exe` ni de `SearchIndexer`, taille, CompactOS).
 - Un **jeu réel** + son anti-triche en `compat_max` (Valorant : VGTray doit dire Pre-Check OK) et en `perf` (EAC ou BattlEye).
