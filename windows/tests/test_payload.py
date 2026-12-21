@@ -16,6 +16,7 @@ Ce qui n'est PAS vérifié ici : l'exécution réelle (DISM, Setup, démarrage),
 qui demande Windows et la machine.
 """
 import glob
+import json
 import os
 import re
 import shutil
@@ -377,6 +378,70 @@ class NoSecrets(unittest.TestCase):
                 t = f.read()
             self.assertIsNone(key.search(t), "%s : ressemble à une clé de produit" % p)
             self.assertNotRegex(t, r"(?i)DefaultPassword\s*=\s*'[^']+'", p)
+
+
+class PayloadAcl(unittest.TestCase):
+    """1er démarrage réel du 21/12 : /grant:r …(OI)(CI)… avec /T laissait aux fichiers de C:\\Rago une liste d'accès vide."""
+
+    def setUp(self):
+        self.raw = read(os.path.join(WIN, "compile_micro_engine.ps1"))
+        self.comp = self.raw
+
+    def test_no_recursive_grant_with_inheritance_flags(self):
+        for line in self.comp.splitlines():
+            if "icacls" in line and "(OI)(CI)" in line:
+                self.assertNotIn("'/T'", line, line)
+
+    def test_children_reset_and_checked(self):
+        self.assertIn("'/reset', '/T'", self.comp)
+        self.assertIn("droits de C:\\Rago incorrects", self.comp)
+        self.assertIn("S-1-5-18", self.comp)
+
+    def test_firstboot_no_recursive_grant(self):
+        fb = read(os.path.join(WIN, "rago", "setup", "firstboot.ps1"))
+        for line in fb.splitlines():
+            if "(OI)(CI)" in line and "Invoke-Native" in line:
+                self.assertNotIn("'/T'", line, line)
+        self.assertIn("'/reset', '/T'", fb)
+
+    def test_macos_metadata_removed(self):
+        self.assertIn("'._*'", self.comp)
+
+
+class FirstBootReal2112(unittest.TestCase):
+    """Défauts vus au 1er démarrage réel (VM, 21/12)."""
+
+    def test_boot_waits_for_oobe(self):
+        b = read(os.path.join(WIN, "rago", "bin", "rago-boot.ps1"))
+        self.assertIn("Test-RagoWindowsSetupInProgress", b)
+        self.assertIn("installation de Windows en cours (OOBE)", b)
+        comm = read(os.path.join(WIN, "rago", "bin", "RagoComm.psm1"))
+        self.assertIn("Test-RagoWindowsSetupInProgress", comm)
+        # SetupComplete.cmd tourne avec OOBEInProgress = 0 : SetupType et CmdLine comptent aussi.
+        self.assertIn("'SetupType'", comm)
+        self.assertIn("CmdLine", comm)
+        self.assertIn("<LogonTrigger>", read(os.path.join(WIN, "rago", "tasks", "rago-boot.xml")))
+        # Shell posé seulement après une session du joueur sur explorer.exe (7e démarrage réel).
+        self.assertIn("function Test-RagoDesktopSeen", b)
+        self.assertIn("desktop-seen.json", b)
+        self.assertIn("if (-not (Test-RagoDesktopSeen)) { return }", b)
+
+    def test_security_status_variable_not_the_switch(self):
+        s = read(os.path.join(WIN, "rago", "bin", "rago-security.ps1"))
+        self.assertIn("[switch]$Status", s)
+        self.assertNotRegex(s, r"(?im)^\$status\s*=")
+        self.assertIn("Test-RagoWindowsSetupInProgress", s)
+
+    def test_reserved_storage_off(self):
+        e = [x for x in plan_json()["registry"]["set"] if x["name"] == "ShippedWithReserves"]
+        self.assertEqual(len(e), 1)
+        self.assertEqual(e[0]["value"], 0)
+        self.assertEqual(e[0]["hive"], "SOFTWARE")
+        self.assertIn("Set-ReservedStorageState", read(os.path.join(WIN, "rago", "setup", "firstboot.ps1")))
+
+
+def plan_json():
+    return json.loads(read(os.path.join(WIN, "micro_engine_plan.json")))
 
 
 if __name__ == "__main__":

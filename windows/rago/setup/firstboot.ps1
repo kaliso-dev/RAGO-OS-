@@ -79,8 +79,14 @@ Step 'acl' {
     $icacls = Join-Path $sys32 'icacls.exe'
     foreach ($d in @((Get-RagoRootDir), (Get-RagoDataDir))) {
         if (-not (Test-Path -LiteralPath $d)) { New-Item -ItemType Directory -Path $d -Force | Out-Null }
-        Invoke-Native $icacls @($d, '/inheritance:r', '/grant:r', '*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F', '*S-1-5-32-545:(OI)(CI)RX', '/T', '/C', '/Q') | Out-Null
+        # Droits posés sur le dossier seul, puis chaque élément remis en héritage : avec /T,
+        # /grant:r …(OI)(CI)… laissait aux FICHIERS une liste d'accès vide (1er démarrage
+        # réel du 21/12 : tous les scripts de C:\Rago « Accès refusé », même pour SYSTEM).
+        Invoke-Native $icacls @($d, '/inheritance:r', '/grant:r', '*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F', '*S-1-5-32-545:(OI)(CI)RX', '/C', '/Q') | Out-Null
+        foreach ($child in @(Get-ChildItem -LiteralPath $d -Force)) { Invoke-Native $icacls @($child.FullName, '/reset', '/T', '/C', '/Q') | Out-Null }
     }
+    $probe = Join-Path (Get-RagoRootDir) 'micro-engine.json'
+    [System.IO.File]::ReadAllText($probe) | Out-Null
     return 'C:\Rago et C:\ProgramData\Rago : SYSTEM et Administrateurs en écriture, Utilisateurs en lecture'
 }
 
@@ -123,6 +129,16 @@ Step 'pagefile' {
         Set-CimInstance -InputObject $pf -Property @{ InitialSize = [uint32]$mb; MaximumSize = [uint32]$mb }
     }
     return ('{0} : {1} Mio fixe (au prochain démarrage)' -f $name, $mb)
+}
+
+# 4 bis. stockage réservé coupé (Windows Update coupé au runtime ; ShippedWithReserves=0 posé
+# à la construction ; ici pour une image qui l'aurait déjà créé). Sans effet si une
+# opération de maintenance est en attente : rago-report.ps1 rapporte l'état réel.
+Step 'stockage_reserve' {
+    $dism = Join-Path $sys32 'dism.exe'
+    $out = (& $dism /English /Online /Set-ReservedStorageState /State:Disabled 2>&1 | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0) { throw ('dism /Set-ReservedStorageState : code {0} : {1}' -f $LASTEXITCODE, ($out -split "`n" | Select-Object -Last 1)) }
+    return 'stockage réservé coupé'
 }
 
 # 5. démarrage de Windows ---------------------------------------------------------------------------

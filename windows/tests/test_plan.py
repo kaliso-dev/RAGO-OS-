@@ -228,10 +228,10 @@ class Selection(unittest.TestCase):
 
     def test_capabilities_main_language_kept(self):
         removed, kept = select_caps(CAPS_FR, "fr-FR")
-        for k in ("Language.Basic~~~fr-FR~0.0.1.0", "Language.TextToSpeech~~~fr-FR~0.0.1.0", "Language.Fonts.Jpan~~~und-JPAN~0.0.1.0",
+        for k in ("Language.Basic~~~fr-FR~0.0.1.0", "Language.Fonts.Jpan~~~und-JPAN~0.0.1.0",
                   "Language.Fonts.Kore~~~und-KORE~0.0.1.0", "DirectX.Configuration.Database~~~~0.0.1.0", "NetFX3~~~~",
                   "Microsoft.Windows.Ethernet.Client.Intel.E1i68x64~~~~0.0.1.0", "Microsoft.Windows.Wifi.Client.Intel.Netwtw14~~~~0.0.1.0",
-                  "Microsoft.Windows.Sense.Client~~~~", "Windows.Kernel.LA57~~~~0.0.1.0", "Microsoft.Windows.Notepad.System~~~~0.0.1.0",
+                  "Windows.Kernel.LA57~~~~0.0.1.0", "Microsoft.Windows.Notepad.System~~~~0.0.1.0",
                   "VBSCRIPT~~~~", "WMIC~~~~", "Media.WindowsMediaPlayer~~~~0.0.12.0"):
             self.assertIn(k, kept, k)
         # FOD préinstallées que Microsoft dit de ne pas retirer (« Available Features on Demand »).
@@ -242,7 +242,9 @@ class Selection(unittest.TestCase):
             self.assertIn(k, kept, k)
         for r in ("Language.Basic~~~en-US~0.0.1.0", "Language.TextToSpeech~~~en-US~0.0.1.0", "Hello.Face.20134~~~~0.0.1.0",
                   "Microsoft.Windows.MSPaint~~~~0.0.1.0", "Microsoft.Windows.SnippingTool~~~~0.0.1.0",
-                  "Language.Handwriting~~~fr-FR~0.0.1.0", "Language.OCR~~~fr-FR~0.0.1.0", "Language.Speech~~~fr-FR~0.0.1.0"):
+                  "Language.Handwriting~~~fr-FR~0.0.1.0", "Language.OCR~~~fr-FR~0.0.1.0", "Language.Speech~~~fr-FR~0.0.1.0",
+                  # 21/12 : Defender for Endpoint (outil d'entreprise, accord de Rago) et voix de synthèse.
+                  "Microsoft.Windows.Sense.Client~~~~", "Language.TextToSpeech~~~fr-FR~0.0.1.0"):
             self.assertIn(r, removed, r)
 
     def test_capabilities_other_language(self):
@@ -267,6 +269,35 @@ class Selection(unittest.TestCase):
                   "SecurityDevices", "System", "MEDIA"):
             self.assertIn(k, d["keep_classes"], k)
             self.assertNotIn(k, d["remove_oem_classes"], k)
+
+
+
+
+class Allegement2112(unittest.TestCase):
+    """Allègement du 21/12 : Defender lui-même et les services indispensables restent protégés."""
+
+    def test_defender_kept_sense_not_protected(self):
+        nt = plan["services"]["never_touch"]
+        for k in ("WinDefend", "WdFilter", "WdBoot", "WdNisSvc", "WdNisDrv", "SecurityHealthService", "mpssvc"):
+            self.assertIn(k, nt, k)
+        self.assertNotIn("Sense", nt)
+
+    def test_indispensable_services_protected(self):
+        nt = plan["services"]["never_touch"]
+        for k in ("Appinfo", "msiserver", "GameInputSvc", "DeviceInstall", "DsmSvc", "XblAuthManager", "XblGameSave",
+                  "XboxNetApiSvc", "wlidsvc", "TextInputManagementService", "CoreMessagingRegistrar", "FontCache",
+                  "Themes", "WinHttpAutoProxySvc", "Wcmsvc", "StateRepository", "AppXSvc", "camsvc", "EventSystem",
+                  "SENS", "BrokerInfrastructure", "TimeBrokerSvc", "SystemEventsBroker", "UserManager"):
+            self.assertIn(k, nt, k)
+        disabled = [d["name"] for d in plan["services"]["disable"]]
+        self.assertFalse(set(disabled) & set(nt))
+
+    def test_fonts_and_edge_never_removed(self):
+        removed, kept = select_caps(CAPS_FR, "fr-FR")
+        for k in ("Language.Fonts.Jpan~~~und-JPAN~0.0.1.0", "Language.Fonts.Kore~~~und-KORE~0.0.1.0",
+                  "Browser.InternetExplorer~~~~0.0.11.0", "DirectX.Configuration.Database~~~~0.0.1.0"):
+            self.assertIn(k, kept, k)
+        self.assertNotIn("Microsoft.Edge", " ".join(plan["appx"]["remove"]) if isinstance(plan["appx"].get("remove"), list) else "")
 
 
 if __name__ == "__main__":

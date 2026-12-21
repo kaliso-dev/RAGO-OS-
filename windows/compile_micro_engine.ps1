@@ -341,6 +341,35 @@ function Remove-RagoPath {
     }
 }
 
+function Enable-RagoPrivilege {
+    # icacls /setowner ne force pas le changement de propriétaire (doc Microsoft) :
+    # sans SeRestorePrivilege actif, les fichiers de TrustedInstaller (WinSxS\Backup)
+    # restaient « Accès refusé » (construction du 21/12). Les privilèges activés ici
+    # passent aux processus enfants (icacls).
+    if (-not ('RagoPriv' -as [type])) {
+        Add-Type -TypeDefinition @"
+using System; using System.Runtime.InteropServices;
+public static class RagoPriv {
+    [StructLayout(LayoutKind.Sequential, Pack = 1)] struct TP { public int Count; public long Luid; public int Attr; }
+    [DllImport("advapi32.dll", SetLastError = true)] static extern bool OpenProcessToken(IntPtr h, int acc, out IntPtr tok);
+    [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern bool LookupPrivilegeValue(string sys, string name, out long luid);
+    [DllImport("advapi32.dll", SetLastError = true)] static extern bool AdjustTokenPrivileges(IntPtr tok, bool all, ref TP st, int len, IntPtr prev, IntPtr rl);
+    [DllImport("kernel32.dll")] static extern IntPtr GetCurrentProcess();
+    public static bool Enable(string name) {
+        IntPtr tok; if (!OpenProcessToken(GetCurrentProcess(), 0x28, out tok)) return false;
+        TP tp = new TP(); tp.Count = 1; tp.Attr = 2;
+        if (!LookupPrivilegeValue(null, name, out tp.Luid)) return false;
+        if (!AdjustTokenPrivileges(tok, false, ref tp, 0, IntPtr.Zero, IntPtr.Zero)) return false;
+        return Marshal.GetLastWin32Error() == 0;
+    }
+}
+"@
+    }
+    foreach ($p in @('SeTakeOwnershipPrivilege', 'SeRestorePrivilege', 'SeBackupPrivilege')) {
+        if (-not [RagoPriv]::Enable($p)) { Warn ('privilège {0} non activé' -f $p) }
+    }
+}
+
 function Get-RagoFolderBytes {
     param([string]$Path)
     if (-not (Test-Path -LiteralPath $Path)) { return 0 }
@@ -690,8 +719,20 @@ try {
         final_compression = $FinalCompression; plan_sha256 = $planHash
     }
     [System.IO.File]::WriteAllText((Join-Path $rago 'micro-engine.json'), ($info | ConvertTo-Json -Depth 6) + "`n", (New-Object System.Text.UTF8Encoding($false)))
+    # Fichiers parasites d'une copie depuis macOS (AppleDouble « ._* », .DS_Store) : jamais dans l'image.
+    Get-ChildItem -LiteralPath $rago -Recurse -Force -File | Where-Object { $_.Name -like '._*' -or $_.Name -eq '.DS_Store' } | Remove-Item -Force
     # C:\Rago tourne en SYSTEM : écriture réservée à SYSTEM et aux Administrateurs.
-    Invoke-Native (Join-Path $env:SystemRoot 'System32\icacls.exe') @($rago, '/inheritance:r', '/grant:r', '*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F', '*S-1-5-32-545:(OI)(CI)RX', '/T', '/C', '/Q') | Out-Null
+    # Droits posés sur le dossier seul, puis chaque élément remis en héritage. L'ancienne
+    # commande (/inheritance:r /grant:r …(OI)(CI)… /T) laissait aux FICHIERS une liste
+    # d'accès vide (« D:PAI ») : personne, pas même SYSTEM, ne pouvait lire firstboot.ps1
+    # (1er démarrage réel du 21/12 : « Accès refusé », rien de Rago ne s'exécutait).
+    $icacls = Join-Path $env:SystemRoot 'System32\icacls.exe'
+    Invoke-Native $icacls @($rago, '/inheritance:r', '/grant:r', '*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F', '*S-1-5-32-545:(OI)(CI)RX', '/C', '/Q') | Out-Null
+    foreach ($child in @(Get-ChildItem -LiteralPath $rago -Force)) { Invoke-Native $icacls @($child.FullName, '/reset', '/T', '/C', '/Q') | Out-Null }
+    $noAccess = @(Get-ChildItem -LiteralPath $rago -Recurse -Force -File | Where-Object {
+            $sids = @((Get-Acl -LiteralPath $_.FullName).Access | ForEach-Object { try { $_.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value } catch { '' } })
+            -not ($sids -contains 'S-1-5-18') -or -not ($sids -contains 'S-1-5-32-545') })
+    if ($noAccess.Count -gt 0) { throw ('droits de C:\Rago incorrects (SYSTEM ou Utilisateurs sans accès) : ' + (($noAccess | Select-Object -First 5 | ForEach-Object { $_.FullName.Substring($Mount.Length) }) -join ', ')) }
     $report.steps.payload = [ordered]@{ files = @(Get-ChildItem -LiteralPath $rago -Recurse -File | ForEach-Object { $_.FullName.Substring($Mount.Length) }); bytes = (Get-RagoFolderBytes $rago) }
 
     # --- 7. nettoyage, .NET 3.5, fichiers ---------------------------------------------------------------
@@ -729,6 +770,7 @@ try {
         }
     }
     Say 'étape 8 : sauvegardes, caches, journaux, WinRE'
+    Enable-RagoPrivilege
     $st = [ordered]@{ removed = @(); failed = @(); bytes = 0 }
     foreach ($rel in @($plan.files_remove.paths)) {
         $full = Join-Path $Mount $rel
