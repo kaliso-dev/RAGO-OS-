@@ -174,6 +174,25 @@ Correctif (branche locale `claude/m5-allegement-21-12`, `782a2ea`, tests verts) 
 - Sans réserve, C: ≈ 9,6 Go, dont 1,3 Go de fichiers d'échange voulus : **≈ 8,3 Go de Windows**, soit ≈ 0,7 Go de plus qu'à la pose (profils, définitions de Defender, `servicing`). Attendu après correctif : ≈ 9,6 Go sur C:.
 - La mesure 1,5 Go de RAM a été prise **avec l'OOBE bloquée** (`msoobe` en mémoire, pas de shell Rago) : à refaire.
 
+## 8e essai : 1er démarrage complet validé en VM (21/12, soir)
+
+- 6e et 7e essais : l'OOBE bloquait encore. Pendant `SetupComplete.cmd`, `OOBEInProgress`, `SystemSetupInProgress`, puis même `SetupType`/`CmdLine`, ne disent pas de façon fiable que l'installation est en cours : le shell Rago y était posé, le moniteur de l'OOBE redémarrait Windows, et l'installation restait bloquée (`OOBEInProgress = 1` à chaque démarrage).
+- **Règle retenue** (`c406c51`) : le shell Rago et l'ouverture de session ne sont posés qu'après avoir **vu** `explorer.exe` ouvert par le joueur (repère `C:\ProgramData\Rago\desktop-seen.json`), seule preuve que Windows a fini son installation. Rago attend alors la remise à zéro de `HKLM\SYSTEM\Setup` (5 min au plus), puis redémarre une fois sur le shell Rago. `explorer.exe` reste dans Windows (cœur, non retirable) : il n'est lancé qu'à cette 1re session. Point ouvert : cacher ces quelques secondes au joueur (installation faite pendant la pose de Rago, ou écran Rago par-dessus).
+- **Résultat (VM, 8 Go, 6 cœurs)** : OOBE finie (`SetupType 0`, `CmdLine` vide), 1re session sur explorer à 21:02:06Z, redémarrage à 21:02:28Z, puis shell Rago, explorer absent, 0 erreur.
+
+| Mesure | 1er démarrage sur le shell | 2e démarrage (à froid) |
+|---|---|---|
+| Shell Rago atteint (après le noyau) | 10,7 s | **10,3 s** |
+| RAM utilisée (hors cache), 1 min après le shell | 1 678 Mio | **1 625 Mio** |
+| RAM engagée (committed) | 1 434 Mio | 1 417 Mio |
+| Cache (standby, libérable) | 677 Mio | 667 Mio |
+| Processus / services | 96 / – | 92 / 70 |
+| C: utilisé (avec `pagefile.sys` 1 Go) | 9 778 Mio | 10 053 Mio |
+
+- Plus gros processus à froid : Defender (`MsMpEng` 237 Mio + 27 + `NisSrv` 25, intouchable), **3 PowerShell de Rago ≈ 400 Mio** (shell et tâche de démarrage), `dwm` 70, `Registry` 64, `WmiPrvSE` 50 + 22, `CrossDeviceResume` 47, `sihost` 45, `ShellHost` 41.
+- Pistes pour descendre vers ≈ 1,1 Go : remplacer les PowerShell de Rago par un petit programme compilé (≈ – 350 Mio) ; couper, après vérification contre les anti-triche, `CrossDeviceResume`, `WSAIFabricSvc`, `CDPSvc`/`CDPUserSvc`, `wlidsvc`, `SSDPSRV`, `LanmanServer`, `TrkWks`, `PrintDeviceConfigurationService`, `DusmSvc`, `iphlpsvc`, `BITS`, `WpnService`.
+- À corriger dans `rago-report.ps1` : `pagefile_mib` rapporté à 0 alors que `pagefile.sys` fait 1 024 Mio.
+
 ## En attente de l'ISO et de la machine / à vérifier
 - ~~`-PlanOnly`~~ (fait le 21/12, 0 erreur). La construction réelle sur l'ISO choisie, l'installation, le premier démarrage, `m5-engine.json` (RAM ~300-500 Mo, pas d'`explorer.exe` ni de `SearchIndexer`, taille, CompactOS).
 - Un **jeu réel** + son anti-triche en `compat_max` (Valorant : VGTray doit dire Pre-Check OK) et en `perf` (EAC ou BattlEye).
