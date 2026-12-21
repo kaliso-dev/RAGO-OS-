@@ -114,6 +114,21 @@ Sur l'accord de Rago du 20/12 (« oui ça me vas pour la vm vu que y a pas d'aut
 
 - **Suite retenue** (20/12, [[Décisions]]) : vraie construction dans la même VM, puis réduction de `sda2` par GParted Live 1.8.1-6 (clé préparée le 21/12 : `usb-storage.quirks=0bda:9210:u` ajouté aux 10 entrées `$linux_cmd /live/vmlinuz` de `boot/grub/grub.cfg`, chargeur signé, Secure Boot gardé), puis **pose manuelle de l'image** sur la place libérée (Windows Setup refuse d'installer sur un disque USB, et le SSD de test est en USB).
 
+## Inventaire de l'image (21/12, nuit)
+Image de la 2e construction appliquée comme au déploiement (`dism /Apply-Image /Compact`) dans la VM, puis chaque fichier mesuré (liens durs comptés une fois, taille réelle sur le disque en CompactOS). Scripts : `run-inventory.ps1`, `run-sxs.ps1` (brouillons de Claude, hors dépôt) ; résultats sur la Victus : `~/m5/out/inventory/`, `~/m5/out/sxs/` (`folders.csv`, `services.csv`, `drivers.csv`, `cbs-packages.csv`, `sxs.csv` : 19 935 composants, `mum-map.csv` : paquets → composants).
+- **Total : 143 700 fichiers, 7 608 Mio sur le disque** (12 944 Mio sans compression ; 23 871 Mio en comptant chaque lien dur). Recoupe la mesure du script (7 843 Mio).
+- **`Windows\WinSxS` = 6 299 Mio, soit 83 %** : c'est le cœur de Windows (System32, SysWOW64, etc. sont des liens durs vers WinSxS). Hors WinSxS : Edge (navigateur) 593 Mio, images natives .NET 140 Mio, `WinSxS\Backup` 193 Mio, ruches du registre 143 Mio, Rago 38 Mio, Appx gardés ≈ 75 Mio.
+- **Dans WinSxS, par famille** (Mio sur le disque) : composants 64 bits 5 174, **32 bits (WOW64) 881** ; WebView2 intégré 661 ; Defender 525 (dont signatures 437) ; expérience utilisateur du bureau (`userexperience-*` : menu Démarrer, barre des tâches, OOBE) 375 ; .NET 223 ; Defender for Endpoint (`SenseClient`, outil d'entreprise) 182 ; OneDrive (installateur) 191 ; polices 176 (dont ≈ 250 Mio non compressés de polices chinoises / japonaises) ; mise à jour du firmware Secure Boot 93 ; voix fr-FR ≈ 111 ; IE / MSHTML 79 ; Hyper-V 45 ; IA Windows ≈ 36 ; cartes, analyse de visage, Cortana / voix (`aarsvc`), moteur de recherche ≈ 66.
+- `dism /AnalyzeComponentStore` échoue (0xd0000043) avec le DISM 26100 de la VM sur une image 26300 : à refaire avec le DISM de l'ADK récent.
+- Pas de liste de paquets CBS exploitable par taille (estimation à 0 : rapprochement composants ↔ paquets à refaire avec `mum-map.csv`).
+
+### Ce que ça veut dire pour l'allègement (proposition, rien n'est fait)
+- **Retirables, risque faible** (≈ 600 Mio) : `WinSxS\Backup` (193, à reprendre à TrustedInstaller), installateur OneDrive (191), voix fr-FR (≈ 111), cartes, analyse de visage, Cortana / voix, moteur de recherche (≈ 66), IA Windows hors DirectML (≈ 36).
+- **À essayer, risque moyen** (≈ 560 Mio) : expérience utilisateur du bureau (375 ; le shell de Rago remplace l'Explorateur, mais des composants peuvent en dépendre), Defender for Endpoint (182 ; inactif sans entreprise, mais `Sense` est dans `never_touch` : décision de Rago).
+- **Décision de Rago** : le navigateur Edge (≈ 593 Mio) est désinstallable officiellement en Europe ; WebView2 resterait (les clients s'en servent), mais on perd le navigateur de maintenance et les connexions qui s'ouvrent dans un navigateur externe.
+- **Gardés** ([[Micro-Windows indispensables]]) : 32 bits (Steam et beaucoup de jeux sont en 32 bits), WebView2, Defender, .NET, polices (pseudos chinois / japonais dans les clients), firmware Secure Boot, IE / MSHTML (installateurs anciens), pile de maintenance.
+- **Plancher réaliste** : **≈ 6,5 Go sur le disque** au lieu de 7,6 Go, ≈ 6 Go avec Edge retiré. Le reste est le cœur de Windows nécessaire aux jeux et aux anti-triche.
+
 ## Règle de l'allègement (21/12)
 Intouchables pendant l'allègement du cœur de Windows ([[Décisions]]) : la pile exigée par les anti-triche (Secure Boot, TPM, VBS, HVCI, IOMMU, Defender, pare-feu, liste de blocage des pilotes, services `never_touch`), **Edge / WebView2, les polices, les pilotes graphiques et tout ce qu'utilisent les navigateurs intégrés des clients (CEF de Steam, WebView2)** : sinon pages de connexion noires dans l'assistant de [[M11 Rago UI]]. Jamais de fichier système signé modifié. Liste détaillée, avec la raison de chaque élément : [[Micro-Windows indispensables]].
 
