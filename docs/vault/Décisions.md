@@ -70,6 +70,8 @@ Chaque décision de Sofiene, datée. Retour à [[Projet]]. La plus récente prim
 
 - **21/12 — Assistant de connexion aux clients, dans l'interface de Rago.** Mots de Rago : « oui il faut cet assistant pour le faire d'une manière propre depuis une interface rago l'utilisateur nos dois jamais avoir l'impression de quitter rago os ». La 1re connexion à Steam / Epic / Riot côté micro-Windows (et toute reconnexion ou mise à jour du client) passe par un assistant présenté comme une étape de Rago, jamais par une fenêtre Windows brute ni une page noire. À faire dans [[M11 Rago UI]] avec [[M6 Fast OS Switch]] et [[M7 Bibliothèque partagée]] (fil à part) ; voir [[Questions ouvertes]].
 
+- **21/12 — Pousser les branches de la nuit et retirer Defender for Endpoint.** Mots de Rago : « pour la clé avec gparted je m'en occupe en rentrant tu peux tout push et enlever defender for endpoint quand j'arrive on fait la clé et on fait les t'est ». Branches `claude/m5-fix-never-touch-21-12` et `claude/vault-m5-victus-21-12` poussées (pas de PR, pas de fusion). Defender for Endpoint : refusé par Microsoft (0x800f0825), voir [[M5 Micro-Windows]]. Edge : pas de réponse, gardé.
+
 ## Choix techniques de Claude (M0, 12/11) — à valider par Sofiene
 Ce ne sont pas des décisions de Sofiene : choix d'implémentation faits pendant M0, modifiables.
 - **Noyau 6.18 LTS** comme base (≥ 6.12 demandé ; LTS = correctifs longtemps). Version exacte épinglée dans `kernel/patches/sources.lock`.
