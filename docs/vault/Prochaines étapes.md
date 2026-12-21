@@ -30,6 +30,7 @@ Retour à [[Projet]]. Voir [[État actuel]] et [[Reprendre le projet]].
 7. **[[M5 Micro-Windows]] sur la Victus** (choix de Rago du 20/12, [[Décisions]]) :
    - ~~VM de construction et `-PlanOnly`~~ : fait le 21/12 (0 erreur).
    - Vraie construction dans la même VM (`~/m5/build.qcow2`), avec les redistribuables Visual C++, sans `-UpdatePath` (pas d'Internet dans la VM : avertissement attendu).
+   - **Bloqué le 21/12** : 1er essai refusé par le contrôle de sécurité du script (`hvcrash`, `Start = 4` d'origine dans l'image Microsoft) ; corriger le contrôle (fil à part, accord de Rago), puis relancer.
    - Réduire `sda2` (150 Go proposés) depuis la clé GParted Live préparée le 21/12 : Rago la branche, démarre dessus (F9), Claude pilote. Redémarrage de la Victus nécessaire.
    - Poser l'image à la main sur la place libérée, puis premier démarrage, `m5-engine.json`, un jeu réel.
    - À trancher avant : retrait du Store, de winget et de l'appli Xbox ([[Questions ouvertes]]).
