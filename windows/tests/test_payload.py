@@ -379,5 +379,26 @@ class NoSecrets(unittest.TestCase):
             self.assertNotRegex(t, r"(?i)DefaultPassword\s*=\s*'[^']+'", p)
 
 
+class PayloadAcl(unittest.TestCase):
+    """1er démarrage réel du 21/12 : /grant:r …(OI)(CI)… avec /T laissait aux fichiers de C:\\Rago une liste d'accès vide."""
+
+    def setUp(self):
+        self.raw = read(os.path.join(WIN, "compile_micro_engine.ps1"))
+        self.comp = self.raw
+
+    def test_no_recursive_grant_with_inheritance_flags(self):
+        for line in self.comp.splitlines():
+            if "icacls" in line and "(OI)(CI)" in line:
+                self.assertNotIn("'/T'", line, line)
+
+    def test_children_reset_and_checked(self):
+        self.assertIn("'/reset', '/T'", self.comp)
+        self.assertIn("droits de C:\\Rago incorrects", self.comp)
+        self.assertIn("S-1-5-18", self.comp)
+
+    def test_macos_metadata_removed(self):
+        self.assertIn("'._*'", self.comp)
+
+
 if __name__ == "__main__":
     unittest.main()
