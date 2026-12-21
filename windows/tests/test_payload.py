@@ -396,6 +396,13 @@ class PayloadAcl(unittest.TestCase):
         self.assertIn("droits de C:\\Rago incorrects", self.comp)
         self.assertIn("S-1-5-18", self.comp)
 
+    def test_firstboot_no_recursive_grant(self):
+        fb = read(os.path.join(WIN, "rago", "setup", "firstboot.ps1"))
+        for line in fb.splitlines():
+            if "(OI)(CI)" in line and "Invoke-Native" in line:
+                self.assertNotIn("'/T'", line, line)
+        self.assertIn("'/reset', '/T'", fb)
+
     def test_macos_metadata_removed(self):
         self.assertIn("'._*'", self.comp)
 

@@ -79,8 +79,14 @@ Step 'acl' {
     $icacls = Join-Path $sys32 'icacls.exe'
     foreach ($d in @((Get-RagoRootDir), (Get-RagoDataDir))) {
         if (-not (Test-Path -LiteralPath $d)) { New-Item -ItemType Directory -Path $d -Force | Out-Null }
-        Invoke-Native $icacls @($d, '/inheritance:r', '/grant:r', '*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F', '*S-1-5-32-545:(OI)(CI)RX', '/T', '/C', '/Q') | Out-Null
+        # Droits posés sur le dossier seul, puis chaque élément remis en héritage : avec /T,
+        # /grant:r …(OI)(CI)… laissait aux FICHIERS une liste d'accès vide (1er démarrage
+        # réel du 21/12 : tous les scripts de C:\Rago « Accès refusé », même pour SYSTEM).
+        Invoke-Native $icacls @($d, '/inheritance:r', '/grant:r', '*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F', '*S-1-5-32-545:(OI)(CI)RX', '/C', '/Q') | Out-Null
+        foreach ($child in @(Get-ChildItem -LiteralPath $d -Force)) { Invoke-Native $icacls @($child.FullName, '/reset', '/T', '/C', '/Q') | Out-Null }
     }
+    $probe = Join-Path (Get-RagoRootDir) 'micro-engine.json'
+    [System.IO.File]::ReadAllText($probe) | Out-Null
     return 'C:\Rago et C:\ProgramData\Rago : SYSTEM et Administrateurs en écriture, Utilisateurs en lecture'
 }
 
