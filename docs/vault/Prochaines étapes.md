@@ -33,6 +33,7 @@ Retour à [[Projet]]. Voir [[État actuel]] et [[Reprendre le projet]].
    - **Bloqué le 21/12** : 1er essai refusé par le contrôle de sécurité du script (`hvcrash`, `Start = 4` d'origine dans l'image Microsoft) ; corriger le contrôle (fil à part, accord de Rago), puis relancer.
    - Réduire `sda2` (150 Go proposés) depuis la clé GParted Live préparée le 21/12 : Rago la branche, démarre dessus (F9), Claude pilote. Redémarrage de la Victus nécessaire.
    - Poser l'image à la main sur la place libérée, puis premier démarrage, `m5-engine.json`, un jeu réel.
+   - **Puis allègement profond du cœur de Windows** (décision de Rago du 21/12, [[Décisions]]), dans un fil à part, après les mesures de référence.
    - À trancher avant : retrait du Store, de winget et de l'appli Xbox ([[Questions ouvertes]]).
 8. **Tester [[M7 Bibliothèque partagée]] sur la Victus**, après [[M5 Micro-Windows]], seulement sur le SSD de test. Commandes dans [[État actuel]].
 
