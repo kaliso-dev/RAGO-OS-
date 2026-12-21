@@ -34,6 +34,7 @@ Retour à [[Projet]]. Voir [[État actuel]] et [[Reprendre le projet]].
    - Réduire `sda2` (150 Go proposés) depuis la clé GParted Live préparée le 21/12 : Rago la branche, démarre dessus (F9), Claude pilote. Redémarrage de la Victus nécessaire.
    - Poser l'image à la main sur la place libérée, puis premier démarrage, `m5-engine.json`, un jeu réel.
    - **Puis allègement profond du cœur de Windows** (décision de Rago du 21/12, [[Décisions]]), dans un fil à part, après les mesures de référence.
+   - Règle de l'allègement : Edge / WebView2, polices, pilotes graphiques et tout ce qu'utilisent les navigateurs intégrés des clients (CEF, WebView2) sont intouchables, comme la pile exigée par les anti-triche.
    - À trancher avant : retrait du Store, de winget et de l'appli Xbox ([[Questions ouvertes]]).
 8. **Tester [[M7 Bibliothèque partagée]] sur la Victus**, après [[M5 Micro-Windows]], seulement sur le SSD de test. Commandes dans [[État actuel]].
 
@@ -50,3 +51,6 @@ Retour à [[Projet]]. Voir [[État actuel]] et [[Reprendre le projet]].
 Liste dans [[État actuel]] : démasquer la veille et retirer le réglage temporaire de logind (capot ignoré, 18/12), supprimer les fichiers temporaires, arrêter `caffeinate` ; Sofiene coupe sshd et change le mot de passe.
 
 Les modules durs (R&D réelle, prévoir du débogage matériel) : [[M0 Noyau scx_rago]], [[M5 Micro-Windows]], [[M6 Fast OS Switch]].
+
+## Plus tard
+- **Assistant de connexion aux clients** dans [[M11 Rago UI]] (décision de Rago du 21/12, fil à part), avec [[M6 Fast OS Switch]] et [[M7 Bibliothèque partagée]].

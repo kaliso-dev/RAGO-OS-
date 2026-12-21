@@ -1,7 +1,7 @@
 ---
 type: module
 tags: [module, phase-B]
-maj: 2026-12-18
+maj: 2026-12-21
 statut: EN COURS
 ---
 # M7 Bibliothèque partagée
@@ -57,6 +57,7 @@ Cinq relecteurs séparés (sûreté Linux, lecture du NTFS, agent Windows, contr
 `mountvol /P` encore hors ligne au démarrage suivant (et montage d'office de RAGO-LIB au premier démarrage) ; réponse exacte de `IOCTL_VOLUME_IS_OFFLINE` et de `FSCTL_IS_VOLUME_DIRTY` ; `Repair-Volume -OfflineScanAndFix` sur la lettre qui vient d'être mise en ligne ; verrou `Global\RagoLibraryVolume` et délai des scripts d'arrêt ; script d'arrêt actif dès la première session ; lettre `L:` libre ; installateurs (`SteamSetup.exe /S`, MSI d'Epic ou nouvel installateur 2026, installateurs Riot) et **noms exacts des signataires** (« Valve Corp. », « Epic Games Inc. », « Riot Games, Inc. ») ; reprise des téléchargements quand l'agent rouvre Steam / Epic / Riot ; `.item` d'Epic et `product_settings.yaml` de Riot remis après reconstruction (droits d'écriture du joueur dans `%ProgramData%`) ; bibliothèque Steam à rajouter après reconstruction ; Vanguard et redémarrage ; installateurs qui demandent l'Explorateur (shell sans explorer.exe).
 
 ## Ce que les autres modules doivent faire
+- [[M11 Rago UI]] : assistant de connexion aux clients (décision de Rago du 21/12) ; l'agent ouvre le client officiel au premier plan sur l'image de Rago pour la 1re connexion et pour toute reconnexion. Garder les connexions après une reconstruction de l'image : [[Questions ouvertes]].
 - [[M6 Fast OS Switch]] : `rago-library umount` avant le switch et avant toute hibernation de Linux, et **ne basculer que sur le code 0** (code 1 = RAGO-LIB occupée ou encore ouverte ailleurs, par exemple pendant une mise à jour de [[M4 Updates A-B]]) ; hiberner par systemd (la garde s'y accroche) ; Windows démarre à froid et s'arrête complètement (le script d'arrêt écrit `off`). Les requêtes `launch` serviront au « lancement direct au switch ».
 - [[M11 Rago UI]] : appelle `rago-library status --json`, `list --json`, `install`, `launch`, `cancel`, `forget`.
 - [[M12 Installateur]] : crée RAGO-LIB (GPT « Microsoft basic data », NTFS, étiquette `RAGO-LIB`, sans le bit « caché ») à côté de RAGO-COMM, puis `rago-library mount` une fois (note le PARTUUID pour Windows) ; installe `host/setup_library.sh`. Base Rago (Arch) : le noyau de [[M0 Noyau scx_rago]] garde ntfs3 en module (`CONFIG_NTFS3_FS=m`, `kernel/config/rago-keep.config`) ; chargement réel à vérifier sur la machine.
