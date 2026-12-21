@@ -47,8 +47,30 @@ $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'RagoComm.psm1') -Force
 Set-RagoLogName 'boot'
 
+# Shell Rago et ouverture de session : posés seulement après une 1re session du joueur
+# ouverte sur explorer.exe (preuve que l'installation de Windows, OOBE comprise, est finie).
+# 6e et 7e démarrages réels (21/12) : posés plus tôt (SetupComplete.cmd, où aucun indicateur
+# de HKLM\SYSTEM\Setup n'est fiable), le moniteur de l'OOBE redémarrait Windows au bout de
+# 2 min et l'installation restait bloquée.
+$script:DesktopMark = Join-Path (Get-RagoDataDir) 'desktop-seen.json'
+function Test-RagoDesktopSeen {
+    if (Test-Path -LiteralPath $script:DesktopMark) { return $true }
+    $player = 'RagoPlayer'
+    try { $i = Read-RagoJson (Join-Path (Get-RagoRootDir) 'micro-engine.json'); if ($null -ne $i -and $i.player) { $player = [string]$i.player } } catch { }
+    foreach ($p in @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'explorer.exe'" -ErrorAction SilentlyContinue)) {
+        $o = $null
+        try { $o = Invoke-CimMethod -InputObject $p -MethodName GetOwner -ErrorAction Stop } catch { $o = $null }
+        if ($null -ne $o -and [string]$o.User -eq $player) {
+            Write-RagoJson -Path $script:DesktopMark -InputObject ([ordered]@{ seen_at = (Get-RagoUtcNow); boot_id = (Get-RagoBootId); user = $player })
+            Write-RagoLog ('1re session de {0} ouverte sur explorer.exe : installation de Windows finie' -f $player)
+            return $true
+        }
+    }
+    return $false
+}
+
 function Set-RagoAutoLogon {
-    if (Test-RagoWindowsSetupInProgress) { return }
+    if (-not (Test-RagoDesktopSeen)) { return }
     $info = $null
     try { $info = Read-RagoJson (Join-Path (Get-RagoRootDir) 'micro-engine.json') } catch { $info = $null }
     $user = 'RagoPlayer'
@@ -70,7 +92,7 @@ function Set-RagoAutoLogon {
 }
 
 function Set-RagoShell {
-    if (Test-RagoWindowsSetupInProgress) { Write-RagoLog 'OOBE en cours : shell Rago posé après la 1re ouverture de session'; return $false }
+    if (-not (Test-RagoDesktopSeen)) { Write-RagoLog 'installation de Windows pas finie (pas encore de bureau du joueur) : shell Rago posé plus tard'; return $false }
     $info = $null
     try { $info = Read-RagoJson (Join-Path (Get-RagoRootDir) 'micro-engine.json') } catch { $info = $null }
     if ($null -eq $info -or -not ($info.PSObject.Properties.Name -contains 'shell') -or -not $info.shell) { return $false }
@@ -138,7 +160,7 @@ function Set-RagoNoOnlineUpdate {
     }
 }
 
-$inSetup = Test-RagoWindowsSetupInProgress
+$inSetup = -not (Test-RagoDesktopSeen)
 # Tâche lancée au démarrage ET à l'ouverture de session : une seule fois par démarrage,
 # sauf la 1re ouverture de session après l'OOBE (shell à poser).
 $runMark = Join-Path (Get-RagoDataDir) 'boot-run.json'
@@ -158,7 +180,12 @@ if (-not $SettingsOnly) {
     # 1re ouverture de session après l'OOBE : faite avec explorer.exe (shell pas encore posé).
     # Shell Rago maintenant posé : redémarrage pour ouvrir la session dessus, sans bureau.
     if ($shellChanged -and @(Get-Process -Name explorer -ErrorAction SilentlyContinue).Count -gt 0) {
-        Write-RagoLog '1re ouverture de session faite avec explorer.exe : redémarrage sur le shell Rago'
+        # Laisser Windows finir l'installation (indicateurs de HKLM\SYSTEM\Setup remis à zéro),
+        # 5 min au plus, pour ne pas couper la fin de l'OOBE.
+        $t0 = Get-Date
+        while ((Test-RagoWindowsSetupInProgress) -and ((Get-Date) - $t0).TotalSeconds -lt 300) { Start-Sleep -Seconds 10 }
+        Start-Sleep -Seconds 20
+        Write-RagoLog ('1re ouverture de session faite avec explorer.exe : redémarrage sur le shell Rago (installation finie : {0})' -f (-not (Test-RagoWindowsSetupInProgress)))
         & "$env:SystemRoot\System32\shutdown.exe" /r /t 0 /d p:4:1
         exit 0
     }

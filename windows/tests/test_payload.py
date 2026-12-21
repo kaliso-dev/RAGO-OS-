@@ -421,6 +421,10 @@ class FirstBootReal2112(unittest.TestCase):
         self.assertIn("'SetupType'", comm)
         self.assertIn("CmdLine", comm)
         self.assertIn("<LogonTrigger>", read(os.path.join(WIN, "rago", "tasks", "rago-boot.xml")))
+        # Shell posé seulement après une session du joueur sur explorer.exe (7e démarrage réel).
+        self.assertIn("function Test-RagoDesktopSeen", b)
+        self.assertIn("desktop-seen.json", b)
+        self.assertIn("if (-not (Test-RagoDesktopSeen)) { return }", b)
 
     def test_security_status_variable_not_the_switch(self):
         s = read(os.path.join(WIN, "rago", "bin", "rago-security.ps1"))
